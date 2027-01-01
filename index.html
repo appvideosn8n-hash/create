@@ -359,9 +359,9 @@ const HAIRS={
   boblado:{liso:1,n:'Chanel liso de lado, pontas para dentro',len:'chanel',fr:'lateral',cut:-.82,vol:.2,dentro:.25},
   ondcurto:{liso:1,n:'Curto ondulado bem cheio',len:'chanel',fr:'partida',cut:-.58,vol:.32,onda:.06,fq:8,th:.12},
   shag:{liso:1,n:'Repicado ondulado com franja',len:'medio',fr:'desfiada',onda:.07,pontas:.16},
-  longoond:{liso:1,n:'Longo ondulado (risca no meio)',len:'longo',fr:'partida',onda:.09},
+  longoond:{liso:1,n:'Longo ondulado (risca no meio)',len:'longo',fr:'partida',onda:.09,frente:2},
   ombro:{liso:1,n:'Longo de lado, sobre o ombro',len:'longo',fr:'lateral',onda:.06,ombro:1},
-  longoondlado:{liso:1,n:'Longo ondulado de lado',len:'longo',fr:'lateral',onda:.1},
+  longoondlado:{liso:1,n:'Longo ondulado de lado',len:'longo',fr:'lateral',onda:.1,frente:1},
   meiopreso:{liso:1,n:'Longo liso meio preso',len:'longo',fr:'partida',rb:1.12,meio:1}};
 const CABELOS=Object.entries(HAIRS).map(([k,v])=>[k,v.n]);
 const BARBA={nenhuma:{n:'Sem barba'},curta:{n:'Curta (rente)',k:'full',top:-.2,side:.08,th:.035,nz:.015},cheia:{n:'Cheia',k:'full',top:-.2,side:.08,th:.11},longa:{n:'Longa',k:'full',top:-.2,side:.08,th:.12,drop:.85},
@@ -723,7 +723,7 @@ function buildHair(head,c,R,hair,hat,hm){
   if(len==='medio'||len==='longo'||H.nuca){const hh=H.hh||(len==='longo'?2.3:1.45),rb=H.rb||(len==='longo'?1.3:1.22),wv=suave?0:tex==='ondulado'?.06:.025,ab=H.nuca?1.9:.95,on=H.onda||0;
     const cg=new T.CylinderGeometry(1.06,rb,hh,28,16,true,ab,Math.PI*2-ab*2),p=cg.attributes.position,v=new T.Vector3();
     for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const a=Math.atan2(v.x,v.z),yy=v.y,desce=sstep(hh/2-.3,hh/2-.9,yy);
-      const fim=suave?sstep(-hh/2+.22,-hh/2,yy):0,k=(1+wv*Math.sin(a*5+yy*3))*(1+on*1.2*Math.sin(yy*4.2)*desce)*(1-.16*fim);v.x*=k;v.z*=k;
+      const fim=suave?sstep(-hh/2+.22,-hh/2,yy):0,k=(1+wv*Math.sin(a*5+yy*3))*(1+on*1.8*Math.sin(yy*4.2)*desce)*(1-.16*fim);v.x*=k;v.z*=k;
       if(suave){if(yy<-hh/2+.1)v.y+=.06*fim}else if(yy<-hh/2+.1)v.y+=(H.pontas?H.pontas*Math.abs(Math.sin(a*7)):.06*Math.sin(a*9));p.setXYZ(i,v.x,v.y,v.z)}cg.computeVertexNormals();
     const cm=add(head,cg,new T.MeshStandardMaterial({color:col(c.cabeloCor),roughness:.9,flatShading:false,side:T.DoubleSide}),0,-R*(hh/2-.15),-R*.05);cm.userData.own=1;cm.scale.set(R,R,R)}
   // mechas espetadas
@@ -738,6 +738,9 @@ function buildHair(head,c,R,hair,hat,hm){
   // penteados presos
   const chain=(pts)=>{const tb=tuboLiso(pts,pts[0][3],pts[pts.length-1][3],R);add(head,tb.g,hair);add(head,ICO(tb.rf,1),hair,tb.fim.x,tb.fim.y,tb.fim.z);add(head,ICO(R*pts[0][3],1),hair,pts[0][0]*R,pts[0][1]*R,pts[0][2]*R);const[x,y,z]=pts[0];add(head,new T.TorusGeometry(R*.17,R*.05,5,10),M(tie),x*R,y*R,z*R).rotation.x=1.2};
   if(H.ombro){const tb=tuboLiso([[.72,.15,.1],[.98,-.35,.22],[1.0,-.95,.42],[.9,-1.6,.55],[.82,-2.1,.58]],.3,.22,R);add(head,tb.g,hair);add(head,ICO(tb.rf,1),hair,tb.fim.x,tb.fim.y,tb.fim.z)}
+  // mechas onduladas que caem na frente dos ombros (lisas, em S)
+  if(H.frente){(H.frente===2?[-1,1]:[-1]).forEach(sd=>{const w=(H.onda||0)*1.6,pts=[];for(let i=0;i<=9;i++){const u=i/9;pts.push([sd*(.78+.2*Math.min(1,u*2.5)+w*Math.sin(u*Math.PI*3.2)*sstep(.1,.3,u)),.15-2.25*u,.05+.55*Math.min(1,u*1.8)])}
+    const tb=tuboLiso(pts,.3,.24,R);add(head,tb.g,hair);add(head,ICO(tb.rf,1),hair,tb.fim.x,tb.fim.y,tb.fim.z)})}
   if(H.meio&&!hat){add(head,ICO(R*.3,1),hair,0,R*.78,-R*.78);add(head,new T.TorusGeometry(R*.2,R*.05,5,12),M(tie),0,R*.68,-R*.66).rotation.x=.9}
   switch(H.extra){
     case 'rabo':chain([[0,.35,-1.0,.3],[0,.15,-1.2,.27],[0,-.15,-1.3,.24],[0,-.45,-1.3,.2],[0,-.75,-1.22,.15]]);break;
