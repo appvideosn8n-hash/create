@@ -79,6 +79,9 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
 #cform[data-g="basico"]>:not(.g-basico){display:none!important}#cform[data-g="corpo"]>:not(.g-corpo){display:none!important}#cform[data-g="rosto"]>:not(.g-rosto){display:none!important}#cform[data-g="olhos"]>:not(.g-olhos){display:none!important}#cform[data-g="cabelo"]>:not(.g-cabelo){display:none!important}#cform[data-g="barba"]>:not(.g-barba){display:none!important}#cform[data-g="roupa"]>:not(.g-roupa){display:none!important}#cform[data-g="acessorios"]>:not(.g-acessorios){display:none!important}#cform[data-g="voz"]>:not(.g-voz){display:none!important}
 .ctabs{grid-template-columns:repeat(5,minmax(0,1fr))}#cform.bicho[data-g="roupa"]>.g-roupa:not(.pp){display:grid!important}
 @media (max-width:420px){.ctabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.modacoes{background:var(--deep);border:2px solid var(--sun);border-radius:14px;padding:10px 12px;margin:10px 0}.modacoes>b{display:block;margin-bottom:6px;color:var(--sun)}
+.modbanner{background:#ffd23f22;border:2px solid var(--sun);border-radius:14px;padding:8px 12px;margin:10px 0}.modbanner p{margin:0 0 6px}
+.pronto.pfoto[aria-pressed=true]{outline:3px solid var(--sun)}
 .delbar{background:#e2302f22;border:2px solid var(--red);border-radius:14px;padding:8px 12px;margin:8px 0}.delbar p{margin:0 0 6px}
 #charChips.apagando .cfoto{opacity:.75}#charChips.apagando .cfoto.marcado{opacity:1;background:var(--red);outline:3px solid #fff}
 #charChips.apagando .cfoto.marcado span::before{content:'🗑️ '}
@@ -230,12 +233,15 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
 
     <div class="pane" id="p-elenco" hidden>
       <div class="chips" id="charChips"></div>
-      <div class="row"><button id="addChar">+ Novo personagem</button><button id="dupChar">Duplicar</button><button id="delChar" class="ghost">Remover</button><button id="delVarios" class="ghost">🗑️ Apagar vários</button></div>
+      <div class="row"><button id="addChar">+ Novo personagem</button><button id="dupChar">Duplicar</button><button id="salvaModelo">⭐ Salvar como modelo</button><button id="delChar" class="ghost">Remover</button><button id="delVarios" class="ghost">🗑️ Apagar vários</button></div>
       <div id="delBar" class="delbar" hidden><p>Toque nas fotos para marcar quem vai ser apagado.</p><div class="row"><button id="delAntigas" class="ghost" hidden></button><button id="delOk">Apagar marcados</button><button id="delCancel" class="ghost">Cancelar</button></div></div>
-      <details class="gal"><summary>⭐ Personagens prontos <small>(toque em um para adicionar)</small></summary>
+      <details class="gal"><summary>⭐ Modelos de personagem <small>(toque em um para ver as opções)</small></summary>
         <div class="row" id="pgTabs"><button data-pg="h">Homens</button><button data-pg="m">Mulheres</button></div>
-        <div id="prontos" class="prontos"></div><div class="row"><button id="prontoTodos"></button></div><p id="prontoMsg" class="hstat" role="status" aria-live="polite"></p>
+        <div id="prontos" class="prontos"></div>
+        <div id="modAcoes" class="modacoes" hidden></div>
+        <div class="row"><button id="modNovo">+ Criar modelo novo</button><button id="prontoTodos" class="ghost"></button><button id="modRestaura" class="ghost" hidden>Trazer de volta as sugestões</button></div><p id="prontoMsg" class="hstat" role="status" aria-live="polite"></p>
       </details>
+      <div id="modBanner" class="modbanner" hidden></div>
       <nav class="subtabs ctabs" id="ctabs" aria-label="Partes do personagem">
         <button data-cg="basico" aria-pressed="true">✏️ Básico</button><button data-cg="corpo" aria-pressed="false">🧍 Corpo</button><button data-cg="rosto" aria-pressed="false">🙂 Rosto</button><button data-cg="olhos" aria-pressed="false">👀 Olhos</button><button data-cg="cabelo" aria-pressed="false">💇 Cabelo</button><button data-cg="barba" aria-pressed="false">🧔 Barba</button><button data-cg="roupa" aria-pressed="false">👕 Roupa</button><button data-cg="acessorios" aria-pressed="false">🧢 Acessórios</button><button data-cg="voz" aria-pressed="false">🎤 Voz</button>
       </nav>
@@ -950,7 +956,7 @@ let delSel=null,delT=0;
 function renderDel(){const on=!!delSel;$('delBar').hidden=!on;$('delVarios').hidden=on;$('charChips').classList.toggle('apagando',on);if(!on)return;
   const n=delSel.size,ant=S.chars.filter(c=>ANTIGAS.includes(c.nome.replace(/ \d+$/,'')));$('delAntigas').hidden=!ant.length;$('delAntigas').textContent='Marcar as mulheres antigas ('+ant.length+')';
   const todos=n>=S.chars.length;$('delOk').disabled=!n||todos;$('delOk').textContent=todos?'Deixe pelo menos um':Date.now()-delT<3000?'Toque de novo para apagar '+n:'Apagar marcados ('+n+')'}
-function renderCharChips(){$('charChips').innerHTML=S.chars.map(c=>`<button class="cfoto${delSel&&delSel.has(c.id)?' marcado':''}" data-sel="${c.id}" aria-pressed="${c.id===sel}">${fotoHTML(c)}<span>${esc(c.nome)}</span></button>`).join('');$('delChar').disabled=S.chars.length<2;$('delVarios').disabled=S.chars.length<2;$('addChar').disabled=S.chars.length>=CHAR_MAX;renderDel();renderProntos()}
+function renderCharChips(){$('charChips').innerHTML=S.chars.map(c=>`<button class="cfoto${delSel&&delSel.has(c.id)?' marcado':''}" data-sel="${c.id}" aria-pressed="${c.id===sel}">${fotoHTML(c)}<span>${c.editModelo?'✏️ ':''}${esc(c.nome)}</span></button>`).join('');$('delChar').disabled=S.chars.length<2;$('delVarios').disabled=S.chars.length<2;$('addChar').disabled=S.chars.length>=CHAR_MAX;renderDel();renderProntos()}
 /* ---------- o que combina com cada formato de rosto ----------
    Regras de visagismo: rosto redondo pede volume em cima e linhas que alongam; comprido pede franja e volume dos lados;
    quadrado pede ondas e pontas suaves; coração/triângulo invertido pede volume embaixo; triângulo (pera) pede volume em cima. */
@@ -1033,21 +1039,51 @@ const PRONTOS=[
   {g:'m',nome:'Gabriela',traco:'fem',cabeca:1.38,pele:SKINS[0],rosto:'coracao',cabelo:'chanelvirado',cabeloCor:'#e0c070',nariz:'arrebitado',boca:'batom',olhoCor:'#3f7fc0',brinco:'pingente',roupa:'camiseta',roupaCor:'#e8459a',calcaCor:'#1d2340',estampa:'UAU',estampaCor:'#ffffff',voz:'glassy',ritmo:1.15}
 ].map(p=>Object.assign({},P0,p));
 const descPronto=p=>[(ROSTO[p.rosto]||{}).n,(HAIRS[p.cabelo]||{}).n,p.barba!=='nenhuma'?'barba '+((BARBA[p.barba]||{}).n||'').toLowerCase():'',p.bigode!=='nenhum'?'bigode '+((BIGODE[p.bigode]||{}).n||'').toLowerCase():'',p.oculos!=='nenhum'?'óculos':''].filter(Boolean).join(' · ');
-let prontoG='h';
-function renderProntos(){const L=PRONTOS.map((p,i)=>[p,i]).filter(([p])=>p.g===prontoG);
+let prontoG='h',modSel=null,modDelT=0;
+/* modelos: começam com as sugestões e ficam salvos no projeto; dá para adicionar, editar, apagar e criar */
+const SUGESTOES=()=>PRONTOS.map((p,i)=>Object.assign({mid:'p'+i},p));
+function modelos(){if(!Array.isArray(S.modelos))S.modelos=SUGESTOES();return S.modelos}
+const modById=id=>modelos().find(m=>m.mid===id);
+const MOD_SKIP=['id','editModelo','mid','g'];
+function charDoModelo(m,extra){const o={};Object.keys(m).forEach(k=>{if(!MOD_SKIP.includes(k))o[k]=m[k]});return mkChar(Object.assign(o,extra||{}))}
+function modeloDoChar(c){const m={};Object.keys(c).forEach(k=>{if(!MOD_SKIP.includes(k))m[k]=c[k]});m.g=c.traco==='fem'?'m':'h';return m}
+const nomeLivre=n=>{let x=n,k=2;while(S.chars.some(c=>c.nome===x))x=n+' '+k++;return x};
+function renderProntos(){const L=modelos().filter(p=>p.g===prontoG);if(modSel&&!modById(modSel))modSel=null;
   document.querySelectorAll('[data-pg]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pg===prontoG));
-  const tem=p=>S.chars.some(c=>c.nome===p.nome);
-  $('prontos').innerHTML=L.map(([p,i])=>`<button class="pronto pfoto" data-pronto="${i}" title="${esc(descPronto(p))}">${fotoHTML(mkChar(Object.assign({},p)),'fg')}<b>${esc(p.nome)}</b>${tem(p)?'<small>já tem</small>':''}</button>`).join('');
-  const falta=L.filter(([p])=>!tem(p)).length;$('prontoTodos').textContent=falta?`+ Colocar ${prontoG==='h'?'todos os homens':'todas as mulheres'} (${falta})`:'Todos já estão nos seus personagens';$('prontoTodos').disabled=!falta}
-$('prontoTodos').onclick=()=>{let n=0;PRONTOS.filter(p=>p.g===prontoG&&!S.chars.some(c=>c.nome===p.nome)).forEach(p=>{if(S.chars.length>=CHAR_MAX)return;const o=Object.assign({},p);delete o.g;S.chars.push(mkChar(o));n++});
+  const tem=p=>S.chars.some(c=>c.nome===p.nome&&!c.editModelo);
+  $('prontos').innerHTML=L.length?L.map(p=>`<button class="pronto pfoto" data-mi="${p.mid}" aria-pressed="${p.mid===modSel}" title="${esc(descPronto(p))}">${fotoHTML(charDoModelo(p),'fg')}<b>${esc(p.nome)}</b>${tem(p)?'<small>já tem</small>':''}</button>`).join(''):`<p class="dica">Nenhum modelo de ${prontoG==='h'?'homem':'mulher'} aqui. Toque em “+ Criar modelo novo”.</p>`;
+  const m=modSel&&modById(modSel);$('modAcoes').hidden=!m;
+  if(m)$('modAcoes').innerHTML=`<b>${esc(m.nome)}</b><div class="row"><button data-ma="add">+ Adicionar aos meus personagens</button><button data-ma="base">🧬 Criar um novo a partir dele</button><button data-ma="edit">✏️ Editar o modelo</button><button data-ma="del" class="ghost">${Date.now()-modDelT<3000?'Toque de novo para apagar':'🗑️ Apagar o modelo'}</button></div>`;
+  const falta=L.filter(p=>!tem(p)).length;$('prontoTodos').textContent=falta?`+ Colocar ${prontoG==='h'?'todos os homens':'todas as mulheres'} (${falta})`:'Todos já estão nos seus personagens';$('prontoTodos').disabled=!falta;
+  const faltaSug=PRONTOS.length-modelos().filter(m=>/^p\d+$/.test(m.mid)).length;$('modRestaura').hidden=!faltaSug;$('modRestaura').textContent=`Trazer de volta as sugestões apagadas (${faltaSug})`}
+function renderModBanner(){const c=byId(sel),on=!!(c&&c.editModelo);$('modBanner').hidden=!on;$('salvaModelo').hidden=on;
+  if(!on)return;const novo=c.editModelo==='novo';
+  $('modBanner').innerHTML=`<p>✏️ ${novo?'Criando um <b>modelo novo</b>':'Editando o modelo <b>'+esc((modById(c.editModelo)||{}).nome||c.nome)+'</b>'}. Mude o que quiser nas partes abaixo e depois salve.</p><div class="row"><button id="modSalvar">💾 Salvar modelo</button><button id="modCancelar" class="ghost">Cancelar</button></div>`}
+function tirarChar(id){S.chars=S.chars.filter(c=>c.id!==id);S.cenas.forEach(x=>{delete x.elenco[id];x.falas=x.falas.filter(l=>l.c!==id)});dropCh(id);delete RT[id];if(!byId(sel))sel=S.chars[0].id}
+function abrirFicha(){showTab('elenco');$('ctabs').scrollIntoView({behavior:'smooth',block:'start'})}
+function salvarModelo(c){const m=modeloDoChar(c),old=c.editModelo&&c.editModelo!=='novo'&&modById(c.editModelo);
+  if(old){m.mid=old.mid;S.modelos[S.modelos.indexOf(old)]=m}else{m.mid=nid('m');modelos().push(m)}
+  prontoG=m.g;modSel=m.mid;if(c.editModelo)tirarChar(c.id);renderAll();save();document.querySelector('.gal').open=true;
+  $('prontoMsg').textContent=`⭐ Modelo “${m.nome}” salvo em ${m.g==='m'?'Mulheres':'Homens'}.`;$('prontos').scrollIntoView({behavior:'smooth',block:'center'})}
+$('modNovo').onclick=()=>{if(S.chars.length>=CHAR_MAX)return;const c=mkChar({nome:prontoG==='m'?'Nova mulher':'Novo homem',traco:prontoG==='m'?'fem':'masc',cabelo:prontoG==='m'?'longo':'curto',editModelo:'novo'});S.chars.push(c);sel=c.id;renderAll();save();abrirFicha()};
+$('modRestaura').onclick=()=>{const tem=new Set(modelos().map(m=>m.mid));SUGESTOES().forEach(m=>{if(!tem.has(m.mid))S.modelos.push(m)});renderProntos();save();$('prontoMsg').textContent='As sugestões apagadas voltaram.'};
+$('modAcoes').addEventListener('click',e=>{const b=e.target.closest('[data-ma]');if(!b)return;const m=modById(modSel);if(!m)return;const a=b.dataset.ma;
+  if(a==='del'){if(Date.now()-modDelT>3000){modDelT=Date.now();renderProntos();setTimeout(renderProntos,3100);return}
+    S.modelos=S.modelos.filter(x=>x!==m);modSel=null;modDelT=0;renderProntos();save();$('prontoMsg').textContent=`Modelo “${m.nome}” apagado. Quem você já tinha adicionado continua nos seus personagens.`;return}
+  if(S.chars.length>=CHAR_MAX){$('prontoMsg').textContent='Você já tem '+CHAR_MAX+' personagens, o máximo. Apague algum antes.';return}
+  let c;
+  if(a==='add'){c=charDoModelo(m,{nome:nomeLivre(m.nome)});$('prontoMsg').textContent=`${c.nome} entrou nos seus personagens. Para usar numa cena, vá em Cenas, 🧍 Personagens.`}
+  if(a==='base'){c=charDoModelo(m,{nome:nomeLivre(m.nome+' 2')});$('prontoMsg').textContent=`Criei ${c.nome} a partir de ${m.nome}. Mude o que quiser abaixo; o modelo original não muda.`}
+  if(a==='edit'){c=charDoModelo(m,{editModelo:m.mid});$('prontoMsg').textContent=''}
+  S.chars.push(c);sel=c.id;renderAll();save();if(a!=='add')abrirFicha()});
+$('modBanner').addEventListener('click',e=>{const c=byId(sel);if(!c)return;
+  if(e.target.id==='modSalvar')salvarModelo(c);
+  if(e.target.id==='modCancelar'){tirarChar(c.id);renderAll();save();document.querySelector('.gal').open=true}});
+$('salvaModelo').onclick=()=>{const c=byId(sel);if(c)salvarModelo(c)};
+$('prontoTodos').onclick=()=>{let n=0;modelos().filter(p=>p.g===prontoG&&!S.chars.some(c=>c.nome===p.nome)).forEach(p=>{if(S.chars.length>=CHAR_MAX)return;S.chars.push(charDoModelo(p));n++});
   renderAll();save();$('prontoMsg').textContent=n?`Pronto! ${n} personage${n>1?'ns entraram':'m entrou'} nos seus personagens. Para usar numa cena, vá em Cenas, 🧍 Personagens.`:'Nenhum personagem novo para colocar.'};
-$('pgTabs').addEventListener('click',e=>{const b=e.target.closest('[data-pg]');if(!b)return;prontoG=b.dataset.pg;renderProntos()});
-$('prontos').addEventListener('click',e=>{const b=e.target.closest('[data-pronto]');if(!b)return;
-  if(S.chars.length>=CHAR_MAX){$('prontoMsg').textContent='Você já tem '+CHAR_MAX+' personagens, o máximo. Remova um para adicionar outro.';return}
-  const p=PRONTOS[+b.dataset.pronto],o=Object.assign({},p);delete o.g;
-  let nome=o.nome,k=2;while(S.chars.some(c=>c.nome===nome))nome=o.nome+' '+k++;o.nome=nome;
-  const c=mkChar(o);S.chars.push(c);const cena=cenaAt();
-  sel=c.id;renderAll();save();$('prontoMsg').textContent=`${nome} entrou nos seus personagens. Dá para mudar tudo nele abaixo. Para usar numa cena, vá em Cenas, 🧍 Personagens.`});
+$('pgTabs').addEventListener('click',e=>{const b=e.target.closest('[data-pg]');if(!b)return;prontoG=b.dataset.pg;modSel=null;renderProntos()});
+$('prontos').addEventListener('click',e=>{const b=e.target.closest('[data-mi]');if(!b)return;modSel=modSel===b.dataset.mi?null:b.dataset.mi;modDelT=0;renderProntos();if(modSel)$('modAcoes').scrollIntoView({behavior:'smooth',block:'nearest'})});
 renderProntos();
 function renderForm(){const c=byId(sel);if(!c)return;renderFiltros(c);
   ['tipo','traco','brinco','nome','cabeca','corpo','cabelo','cabeloCor','barba','bigode','oculos','nariz','rosto','boca','olhar','olhoCor','chapeu','chapeuCor','roupa','roupaCor','calcaCor','estampa','estampaCor','alt','voz','ritmo'].forEach(k=>$('f-'+k).value=c[k]);$('f-mic').checked=!!c.mic;
@@ -1065,7 +1101,7 @@ function renderLines(){const c=cenaAt(),ids=Object.keys(c.elenco).filter(byId);
    <textarea data-k="texto" aria-label="Fala" placeholder="O que o personagem diz…">${esc(l.texto)}</textarea>
    <label class="dest"${l.acao==='andar'?'':' hidden'}>Até onde anda<input type="range" data-k="dest" min="-2.2" max="2.2" step="0.02" value="${l.dest||0}"></label>
    <div class="tools"><button data-mv="-1" aria-label="Subir">↑</button><button data-mv="1" aria-label="Descer">↓</button><button data-try="1">Testar</button><button class="x" data-del="1">Excluir</button></div></div>`).join(''):'<p class="empty">Nenhuma fala nesta cena. Toque em Nova fala.</p>'}
-function renderAll(){renderCenaChips();renderCena();renderCharChips();renderForm();renderLines()}
+function renderAll(){renderCenaChips();renderCena();renderCharChips();renderForm();renderModBanner();renderLines()}
 function save(){try{localStorage.setItem('fuzue3d',JSON.stringify(S))}catch(e){}try{nvAuto()}catch(e){}}
 
 let subCena='cenario';
@@ -1204,7 +1240,7 @@ function syncItens(c){if(!setG)return;const wz=WALLZ[c.cen]??-4,map={};(c.itens|
 const elSig=c=>(c.itens||[]).map(it=>it.id+it.t+(it.cor||'')+(it.txt??'')).join(',');
 let resetArm=0;$('reset').onclick=()=>{if(playing)return;if(Date.now()-resetArm>3000){resetArm=Date.now();$('reset').textContent='Isso apaga todas as cenas. Toque de novo';setTimeout(()=>$('reset').textContent='Apagar todas as cenas',3000);return}S.cenas=[cenaVazia(1)];S.cur=0;RT={};$('reset').textContent='Apagar todas as cenas';renderAll();save()};
 
-$('charChips').addEventListener('click',e=>{const b=e.target.closest('[data-sel]');if(!b)return;if(delSel){const id=b.dataset.sel;delSel.has(id)?delSel.delete(id):delSel.add(id);delT=0;renderCharChips();return}sel=b.dataset.sel;renderCharChips();renderForm()});
+$('charChips').addEventListener('click',e=>{const b=e.target.closest('[data-sel]');if(!b)return;setTimeout(renderModBanner);if(delSel){const id=b.dataset.sel;delSel.has(id)?delSel.delete(id):delSel.add(id);delT=0;renderCharChips();return}sel=b.dataset.sel;renderCharChips();renderForm()});
 $('f-pele').addEventListener('click',e=>{const b=e.target.closest('[data-skin]');if(!b)return;byId(sel).pele=b.dataset.skin;renderForm();save()});
 function showCg(k){$('cform').dataset.g=k;document.querySelectorAll('#ctabs [data-cg]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cg===k))}
 $('ctabs').addEventListener('click',e=>{const b=e.target.closest('[data-cg]');if(b)showCg(b.dataset.cg)});
