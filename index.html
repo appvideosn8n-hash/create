@@ -1224,7 +1224,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/
 
 /* ---------- início ---------- */
 /* ---------- Nuvem (Supabase): login e projetos salvos ---------- */
-const SUPA_URL='https://xoheqsrxvdvhjrfumhjm.supabase.co',SUPA_KEY='__SUPA_KEY__';
+const SUPA_URL='https://xoheqsrxvdvhjrfumhjm.supabase.co',SUPA_KEY='sb_publishable_CwHLLxUIxM6MggEvV6OnrA__Y1aJwoz';
 let sb=null,nvUser=null,nvProj=null,nvTimer=0,nvBusy=false;
 const nvMsg=(t,bad)=>{const m=$('nv-msg');m.textContent=t||'';m.classList.toggle('bad',!!bad)};
 function nvRender(){const on=!!nvUser;$('nv-entrar').hidden=on;$('nv-conta').hidden=!on;
