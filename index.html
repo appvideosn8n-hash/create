@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fuzuê 3D</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#141a4d">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fuzuê 3D">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="claude:search" content="Estúdio de vídeos de comédia em 3D low poly, no formato vertical de reels. A pessoa cria personagens caricatos (gente com cabeção, óculos, barba, terno, e bichos como tanajura, grilo, aranha e besouro), escolhe cenários como comício, forró, churrasco, estúdio de TV, boteco, praia e sala, e escreve as falas de cada cena com movimento, emoção, voz e reação da plateia. Tem letreiro de título, legenda, faixa com o nome de quem fala e gravação em vídeo. Parecido com paródias animadas e vídeos de humor de redes sociais.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
@@ -116,6 +124,7 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
 <header>
   <h1>Fuzuê <span>3D</span></h1>
   <p>Estúdio de comédia em 3D low poly: crie os personagens, monte as cenas e escreva o que cada um fala e faz. O vídeo sai em pé, pronto pro reels.</p>
+  <button id="inst-btn" class="nvbtn" hidden>📲 Instalar o app</button>
   <button id="nv-btn" class="nvbtn" hidden>☁️ Entrar e salvar na nuvem</button>
 </header>
 <dialog id="nv" class="nv" aria-labelledby="nv-tit">
@@ -1386,6 +1395,20 @@ function start(d){let s=d&&d.cenas?d:null;if(!s){try{s=JSON.parse(localStorage.g
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 }
+</script>
+<dialog id="inst" class="nv"><form method="dialog"><h3>📲 Instalar o Fuzuê 3D</h3><div id="inst-txt"></div><div class="row"><button>Entendi</button></div></form></dialog>
+<script>
+/* app instalável: só no site (fora do Claude) */
+(function(){if(window.top!==window.self||!('serviceWorker' in navigator)||!/^https:|localhost/.test(location.href))return;
+  navigator.serviceWorker.register('/sw.js').catch(()=>{});
+  const b=document.getElementById('inst-btn'),ja=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(ja)return;
+  let ev=null;const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false});
+  addEventListener('appinstalled',()=>{b.hidden=true;ev=null});
+  if(ios)b.hidden=false;
+  b.onclick=async()=>{if(ev){ev.prompt();const r=await ev.userChoice;if(r.outcome==='accepted')b.hidden=true;ev=null;return}
+    document.getElementById('inst-txt').innerHTML=ios?'<p>No iPhone ou iPad, abra este site no <b>Safari</b>, toque no botão <b>Compartilhar</b> (o quadrado com a seta para cima) e escolha <b>Adicionar à Tela de Início</b>.</p>':'<p>No Chrome ou Edge, abra o menu <b>⋮</b> e escolha <b>Instalar o app</b> (ou <b>Adicionar à tela inicial</b> no celular).</p>';
+    document.getElementById('inst').showModal()}})();
 </script>
 </body>
 </html>
