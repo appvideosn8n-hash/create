@@ -346,7 +346,23 @@ const HAIRS={
   chanel:{n:'Chanel liso',len:'chanel',fr:'partida'},chanelfranja:{n:'Chanel com franja',len:'chanel',fr:'reta'},chanelvirado:{n:'Chanel de pontas viradas',len:'chanel',fr:'lateral',flip:1},chanellado:{n:'Chanel com franja de lado',len:'chanel',fr:'lateral'},
   medio:{n:'Médio ondulado',len:'medio',tex:'ondulado',fr:'partida'},longo:{n:'Longo liso',len:'longo',fr:'partida'},longofranja:{n:'Longo com franja',len:'longo',fr:'reta'},longolado:{n:'Longo com franja de lado',len:'longo',fr:'lateral'},
   rabo:{n:'Rabo de cavalo',len:'preso',extra:'rabo'},rabolado:{n:'Rabo de lado',len:'preso',fr:'lateral',extra:'rabolado'},chiquinha:{n:'Maria-chiquinha',len:'preso',fr:'reta',extra:'chiquinha'},coque:{n:'Coque',len:'preso',extra:'coque'},coquealto:{n:'Coque alto com franja',len:'preso',fr:'desfiada',extra:'coquealto'},
-  cacheado:{n:'Cacheado',len:'curto',tex:'cacheado'},black:{n:'Black power',len:'curto',tex:'black'}};
+  cacheado:{n:'Cacheado',len:'curto',tex:'cacheado'},black:{n:'Black power',len:'curto',tex:'black'},
+  bobrepicado:{n:'Chanel repicado de lado',len:'chanel',fr:'lateral',cut:-.8,pontas:.1,vol:.28},
+  assimetrico:{n:'Curtinho com franja longa de lado',len:'chanel',fr:'longa',cut:-.38,vol:.08,sd:-.5},
+  onduladovol:{n:'Médio ondulado volumoso',len:'chanel',fr:'lateral',cut:-1.05,vol:.45,onda:.06,fq:8,th:.12},
+  bico:{n:'Chanel de bico (mais longo na frente)',len:'chanel',fr:'partida',cut:-.62,bico:.45,vol:.12},
+  pajem:{n:'Chanel arredondado com franja',len:'chanel',fr:'reta',cut:-.72,vol:.3,dentro:.22},
+  mullet:{n:'Mullet (comprido atrás)',len:'curto',quiff:0,nuca:1,hh:1.05,rb:1.02,pontas:.12},
+  cachofranja:{n:'Cacheado médio com franja',len:'chanel',fr:'reta',cut:-.98,vol:.34,onda:.07,fq:10,th:.13},
+  cachovol:{n:'Cacheado bem volumoso',len:'chanel',fr:'partida',cut:-.9,vol:.36,onda:.07,fq:11,th:.16},
+  afroliso:{n:'Afro redondo',len:'chanel',cut:-.42,th:.3,vol:.06,onda:.035,fq:13,redondo:1},
+  boblado:{n:'Chanel liso de lado, pontas para dentro',len:'chanel',fr:'lateral',cut:-.82,vol:.2,dentro:.25},
+  ondcurto:{n:'Curto ondulado bem cheio',len:'chanel',fr:'partida',cut:-.58,vol:.32,onda:.06,fq:8,th:.12},
+  shag:{n:'Repicado ondulado com franja',len:'medio',fr:'desfiada',onda:.07,pontas:.16},
+  longoond:{n:'Longo ondulado (risca no meio)',len:'longo',fr:'partida',onda:.09},
+  ombro:{n:'Longo de lado, sobre o ombro',len:'longo',fr:'lateral',onda:.06,ombro:1},
+  longoondlado:{n:'Longo ondulado de lado',len:'longo',fr:'lateral',onda:.1},
+  meiopreso:{n:'Longo liso meio preso',len:'longo',fr:'partida',rb:1.12,meio:1}};
 const CABELOS=Object.entries(HAIRS).map(([k,v])=>[k,v.n]);
 const BARBA={nenhuma:{n:'Sem barba'},curta:{n:'Curta (rente)',k:'full',top:-.2,side:.08,th:.035,nz:.015},cheia:{n:'Cheia',k:'full',top:-.2,side:.08,th:.11},longa:{n:'Longa',k:'full',top:-.2,side:.08,th:.12,drop:.85},
   lenhador:{n:'Lenhador (bem cheia)',k:'full',top:-.12,side:.12,th:.2,drop:.55,nz:.07},pontuda:{n:'Pontuda',k:'full',top:-.22,side:.05,th:.1,drop:.75,pinch:.8},quadrada:{n:'Quadrada',k:'full',top:-.2,side:.08,th:.12,drop:.45,cut:-1.2},
@@ -654,32 +670,54 @@ function crowdAnim(t,dt){
 /* ---------- personagens ---------- */
 /* ---------- cabelos por partes ---------- */
 // altura da franja na testa, conforme o tipo (x vai da esquerda à direita do rosto)
-function frontY(fr,x){switch(fr){case 'reta':return .45;case 'lateral':return .34+.42*sstep(-.6,.6,x);case 'desfiada':return .44+.13*Math.abs(Math.sin(x*16));case 'partida':return .44+.24*Math.exp(-x*x/.02);default:return .56}}
+function frontY(fr,x){switch(fr){case 'reta':return .45;case 'lateral':return .34+.42*sstep(-.6,.6,x);case 'desfiada':return .44+.13*Math.abs(Math.sin(x*16));case 'partida':return .44+.24*Math.exp(-x*x/.02);case 'longa':return .02+.68*sstep(-.75,.45,x);default:return .56}}
+// mecha lisa e arredondada (rabo, maria-chiquinha, cabelo sobre o ombro): um tubo só, mais fino na ponta
+function tuboLiso(pts,r0,r1,R){const C=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0]*R,p[1]*R,p[2]*R))),ts=36,rs=16,g=new T.TubeGeometry(C,ts,1,rs,false),p=g.attributes.position,v=new T.Vector3(),cc=new T.Vector3();
+  const rad=t=>R*lerp(r0,r1,t)*(t>.8?lerp(1,.45,(t-.8)/.2):1);
+  for(let i=0;i<=ts;i++){const t=i/ts;C.getPointAt(t,cc);const rr=rad(t);for(let j=0;j<=rs;j++){const k=i*(rs+1)+j;v.fromBufferAttribute(p,k).sub(cc).multiplyScalar(rr).add(cc);p.setXYZ(k,v.x,v.y,v.z)}}
+  g.computeVertexNormals();return{g,fim:C.getPointAt(1),rf:rad(1)}}
 function buildHair(head,c,R,hair,hat,hm){
   const H=HAIRS[c.cabelo]||HAIRS.curto;
   if(c.cabelo==='careca'){hm(shell((x,y,z,a)=>{if(a<1.15)return null;if(y>.2+.05*n3(x*5,1,z*5)||y<-.4)return null;const orelha=Math.exp(-((a-1.57)**2)/.09);if(y<.12*orelha-.4*(1-orelha)&&orelha>.35)return null;return .035+.025*n3(x*5,y*5,z*5)},null));return}
   const len=H.len||'curto',fr=H.fr,tex=H.tex||'liso';
-  const sd={curto:.12,preso:.15,chanel:-.78,medio:-.15,longo:-.15}[len],bk={curto:-.42,preso:-.45,chanel:-.88,medio:-.45,longo:-.4}[len];
-  let th=H.th||(len==='preso'?.055:.07),bump=H.bump||.025,bf=4;
-  if(tex==='ondulado'){th=.12;bump=.07;bf=2.5}
+  const sd=H.sd??{curto:.12,preso:.15,chanel:-.78,medio:-.38,longo:-.38}[len],bk={curto:-.42,preso:-.45,chanel:-.88,medio:-.45,longo:-.4}[len];
+  let th=H.th||(len==='preso'?.055:.07),bump=H.bump||.008,bf=3;
+  if(tex==='ondulado'){th=.12;bump=.045;bf=2.5}
   if(tex==='cacheado'){th=.28;bump=.08}
   if(tex==='black'){th=.55;bump=.1;bf=3}
   const curly=tex==='cacheado'||tex==='black';
-  const fyF=x=>frontY(fr,x)-(curly?.12:0);
+  const franja=!!fr&&!curly;
+  const fyF=x=>frontY(fr,x)-(curly?.12:0)+(franja?.1:0);
   const ch=len==='chanel';
   const hl=(x,a)=>a<1.5?lerp(fyF(x),sd,sstep(ch?.6:.35,ch?1.05:1.45,a)):lerp(sd,bk,sstep(1.6,2.6,a));
   const q=H.quiff;
-  hm(shell((x,y,z,a)=>{const h=hl(x,a)+(fr==='reta'&&a<.6?0:.03*n3(x*3,0,z*3));if(y<h||(hat&&y>.3))return null;
+  hm(shell((x,y,z,a)=>{const h=hl(x,a)+(franja&&a<1.1?0:.012*n3(x*3,0,z*3));if(y<h||(hat&&y>.3))return null;
     let t=th+bump*n3(x*bf,y*bf,z*bf)+(hat?0:.05*Math.max(0,y));
     if(fr&&a<.75&&y<.8)t+=.065*(1-sstep(.5,.8,y));
     if(q===0)t+=.2*Math.exp(-a*a/.6)*sstep(.3,.75,y);
     else if(q)t+=.17*Math.exp(-(x-q)*(x-q)/.07)*sstep(.35,.8,y)*(z>-.2?1:.3);
     return hat?Math.min(t,.06):t},
-    ch?(v,a)=>{const k=1+.3*sstep(.15,-.85,v.y)+(H.flip?.2*sstep(-.6,-.9,v.y):0);v.x*=k;v.z*=k;if(v.y<-.92)v.y=-.92}:null));
+    ch?(v,a)=>{const vol=H.vol??.3,an=Math.atan2(v.x,v.z);
+      let k=H.redondo?1+vol*Math.exp(-(((v.y+.05)/.6)**2)):1+vol*sstep(.15,-.85,v.y);
+      k+=(H.flip?.2*sstep(-.6,-.9,v.y):0)-(H.dentro||0)*sstep((H.cut??-.92)+.35,(H.cut??-.92),v.y);
+      if(H.onda)k*=1+H.onda*Math.sin(an*(H.fq||8))*sstep(.35,-.35,v.y);
+      v.x*=k;v.z*=k;const cut=(H.cut??-.92)-(H.bico||0)*sstep(-.3,.9,v.z)+(H.pontas||0)*Math.abs(Math.sin(an*6));if(v.y<cut)v.y=cut}:null));
+  // franja: uma peça só, lisa, de uma camada, com a ponta arredondada
+  if(franja){const yT=hat?.3:.8,TM=1.22,nu=48,nv=10,nr=9,pos=[],idx=[],tB=.15,tIn=.055;
+    const fundo=x=>fr==='desfiada'?.43+.05*Math.abs(Math.sin(x*7)):frontY(fr,x)-.02;
+    for(let i=0;i<=nu;i++){const u=i/nu,t0=lerp(-TM,TM,u),x0=Math.sin(t0),end=Math.pow(Math.sin(Math.PI*u),.4),yb=fundo(x0),prof=[];
+      for(let j=0;j<=nv;j++){const v=j/nv,ti=tIn*v;prof.push([lerp(yT,yb,v),1+ti+lerp(th*.5,tB,Math.pow(v,.7))*end])}
+      const hr=tB*end/2,mid=1+tIn+hr;for(let k=1;k<nr;k++){const f=k/nr*Math.PI;prof.push([yb-hr*Math.sin(f),mid+hr*Math.cos(f)])}
+      for(let j=nv;j>=0;j--){const v=j/nv;prof.push([lerp(yT,yb,v),1+tIn*v])}
+      prof.forEach(([y,rr])=>{const cy=Math.max(-.999,Math.min(.999,y)),rxz=Math.sqrt(1-cy*cy);pos.push(Math.sin(t0)*rxz*rr,cy*rr,Math.cos(t0)*rxz*rr)})}
+    const L=(nv+1)*2+nr-1;for(let i=0;i<nu;i++)for(let j=0;j<L-1;j++){const a=i*L+j,b=a+L;idx.push(a,b,a+1,a+1,b,b+1)}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);hm(g)}
+  const tie=c.chapeuCor||'#e8459a';
   // cabelo que cai pelas costas (médio e longo)
-  if(len==='medio'||len==='longo'){const hh=len==='longo'?2.3:1.45,rb=len==='longo'?1.3:1.22,wv=tex==='ondulado'?.09:.05;
-    const cg=new T.CylinderGeometry(1.06,rb,hh,22,8,true,.95,Math.PI*2-1.9),p=cg.attributes.position,v=new T.Vector3();
-    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const a=Math.atan2(v.x,v.z),yy=v.y,k=1+wv*Math.sin(a*7+yy*(tex==='ondulado'?5:3))+(yy<-hh/2+.3?.04*Math.sin(a*13):0);v.x*=k;v.z*=k;if(yy<-hh/2+.1)v.y+=.12*Math.sin(a*9);p.setXYZ(i,v.x,v.y,v.z)}cg.computeVertexNormals();
+  if(len==='medio'||len==='longo'||H.nuca){const hh=H.hh||(len==='longo'?2.3:1.45),rb=H.rb||(len==='longo'?1.3:1.22),wv=tex==='ondulado'?.06:.025,ab=H.nuca?1.9:.95,on=H.onda||0;
+    const cg=new T.CylinderGeometry(1.06,rb,hh,28,16,true,ab,Math.PI*2-ab*2),p=cg.attributes.position,v=new T.Vector3();
+    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const a=Math.atan2(v.x,v.z),yy=v.y,desce=sstep(hh/2-.3,hh/2-.9,yy);
+      const k=(1+wv*Math.sin(a*5+yy*3))*(1+on*1.6*Math.sin(yy*4.2)*desce);v.x*=k;v.z*=k;if(yy<-hh/2+.1)v.y+=(H.pontas?H.pontas*Math.abs(Math.sin(a*7)):.06*Math.sin(a*9));p.setXYZ(i,v.x,v.y,v.z)}cg.computeVertexNormals();
     const cm=add(head,cg,new T.MeshStandardMaterial({color:col(c.cabeloCor),roughness:.9,flatShading:false,side:T.DoubleSide}),0,-R*(hh/2-.15),-R*.05);cm.userData.own=1;cm.scale.set(R,R,R)}
   // mechas espetadas
   if((tex==='espetado'||tex==='baguncado')&&!hat){const bag=tex==='baguncado',n=bag?80:60;
@@ -691,8 +729,9 @@ function buildHair(head,c,R,hair,hat,hm){
     for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,rad=Math.sqrt(1-y*y),t2=i*2.39996,x=Math.cos(t2)*rad,z=Math.sin(t2)*rad,a=Math.abs(Math.atan2(x,z));if(y<hl(x,a)+.03)continue;
       const s=(big?1.52:1.26)+.05*n3(x*4,y*4,z*4),[wx,wy,wz]=faceWarp(faceF(c))(x*s,y*s,z*s);add(head,ICO(R*((big?.17:.13)+.02*(i%3)),1),hair,wx*R,wy*R*1.08,wz*R,false)}}
   // penteados presos
-  const tie=c.chapeuCor||'#e8459a';
-  const chain=(pts)=>{pts.forEach(([x,y,z,r])=>add(head,ICO(R*r,1),hair,x*R,y*R,z*R));const[x,y,z]=pts[0];add(head,new T.TorusGeometry(R*.17,R*.05,5,10),M(tie),x*R,y*R,z*R).rotation.x=1.2};
+  const chain=(pts)=>{const tb=tuboLiso(pts,pts[0][3],pts[pts.length-1][3],R);add(head,tb.g,hair);add(head,ICO(tb.rf,1),hair,tb.fim.x,tb.fim.y,tb.fim.z);add(head,ICO(R*pts[0][3],1),hair,pts[0][0]*R,pts[0][1]*R,pts[0][2]*R);const[x,y,z]=pts[0];add(head,new T.TorusGeometry(R*.17,R*.05,5,10),M(tie),x*R,y*R,z*R).rotation.x=1.2};
+  if(H.ombro){const tb=tuboLiso([[.72,.15,.1],[.98,-.35,.22],[1.0,-.95,.42],[.9,-1.6,.55],[.82,-2.1,.58]],.3,.22,R);add(head,tb.g,hair);add(head,ICO(tb.rf,1),hair,tb.fim.x,tb.fim.y,tb.fim.z)}
+  if(H.meio&&!hat){add(head,ICO(R*.3,1),hair,0,R*.78,-R*.78);add(head,new T.TorusGeometry(R*.2,R*.05,5,12),M(tie),0,R*.68,-R*.66).rotation.x=.9}
   switch(H.extra){
     case 'rabo':chain([[0,.35,-1.0,.3],[0,.15,-1.2,.27],[0,-.15,-1.3,.24],[0,-.45,-1.3,.2],[0,-.75,-1.22,.15]]);break;
     case 'rabolado':chain([[.72,.05,-.75,.26],[.95,-.2,-.6,.24],[1.08,-.5,-.45,.21],[1.12,-.82,-.32,.17],[1.1,-1.1,-.22,.13]]);break;
@@ -761,7 +800,8 @@ function buildPessoa(c){
   // formato do rosto escolhido (o redondo é a base)
   add(head,warpGeo(new T.SphereGeometry(1,44,32),FW),sk).scale.set(R,R*1.08,R);
   // orelhas com a parte de dentro
-  [-1,1].forEach(sd=>{const ex=FW(1,-.02,0)[0],eg=new T.Group();eg.position.set(sd*R*.98*ex,-R*.02,-R*.04);eg.rotation.y=sd*.35;head.add(eg);const e=add(eg,ICO(R*.22,2),sk,sd*R*.06,0,0);e.scale.set(.42,1,.72);add(eg,ICO(R*.12,1),M(shadeHex(c.pele,.8)),sd*R*.13,-R*.01,R*.02,false).scale.set(.35,1,.62)});
+  const cobreOrelha=['chanel','medio','longo'].includes((HAIRS[c.cabelo]||{}).len);
+  [-1,1].forEach(sd=>{const ex=FW(1,-.02,0)[0],eg=new T.Group();eg.visible=!cobreOrelha;eg.position.set(sd*R*.98*ex,-R*.02,-R*.04);eg.rotation.y=sd*.35;head.add(eg);const e=add(eg,ICO(R*.22,2),sk,sd*R*.06,0,0);e.scale.set(.42,1,.72);add(eg,ICO(R*.12,1),M(shadeHex(c.pele,.8)),sd*R*.13,-R*.01,R*.02,false).scale.set(.35,1,.62)});
   // nariz esculpido, do modelo escolhido, com narinas por baixo
   {const P=NARIZ[c.nariz]||NARIZ.normal,nose=new T.Group();nose.position.set(0,R*(.1-P.H/2),R*.9);head.add(nose);const nm=add(nose,noseGeo(P),M(mixHex(c.pele,'#d06a5a',.07)),0,0,0);nm.scale.setScalar(R);
     const nsd=M(shadeHex(c.pele,.45)),nz=P.nz||1,by=-P.H/2+((P.up||0)-(P.droop||0))*.5;[-1,1].forEach(sd=>{const n=add(nose,ICO(R*.042*nz,1),nsd,sd*R*P.tw*.85,R*(by+.03),R*P.kd*.62,false);n.scale.set(1.2,.45,1.3);n.rotation.x=-(P.show||.45)})}
@@ -993,41 +1033,43 @@ function renderCharChips(){try{renderGera()}catch(e){}$('charChips').innerHTML=S
 const TUDO='*';
 const COMBINA={
   redondo:{por:'Redondo: fica bom o que alonga o rosto — volume no alto, risca de lado, cabelo passando do queixo e barba que desce em ponta.',
-    cabelo:['careca','arrepiado','repartido','topete','desfiado','baguncado','franjalado','chanellado','medio','longo','longolado','rabo','rabolado','coque','coquealto'],
+    cabelo:['careca','arrepiado','repartido','topete','desfiado','baguncado','franjalado','chanellado','medio','longo','longolado','rabo','rabolado','coque','coquealto','bico','assimetrico','longoond','longoondlado','ombro','meiopreso','boblado','shag','mullet'],
     barba:['nenhuma','curta','longa','pontuda','ancora','circular','cavanhaque','mosca'],
     nariz:['normal','pequeno','fino','arrebitado','pontudo','aquilino'],boca:['natural','fina','rosada','batom','biquinho','pequena','sorriso']},
   oval:{por:'Oval: é o formato mais equilibrado — praticamente tudo combina.',cabelo:TUDO,barba:TUDO,nariz:TUDO,boca:TUDO},
   retangular:{por:'Retangular: fica bom o que encurta e arredonda — franja, volume dos lados, ondas e cachos; barba cheia que alarga.',
-    cabelo:['tigela','franjalado','desfiado','ondulado','chanel','chanelfranja','chanelvirado','chanellado','medio','longofranja','longolado','chiquinha','cacheado','black','baguncado'],
+    cabelo:['tigela','franjalado','desfiado','ondulado','chanel','chanelfranja','chanelvirado','chanellado','medio','longofranja','longolado','chiquinha','cacheado','black','baguncado','pajem','cachofranja','onduladovol','ondcurto','cachovol','afroliso','shag','bobrepicado'],
     barba:['nenhuma','curta','cheia','lenhador','queixo'],
     nariz:['normal','grande','largo','bolinha','pequeno'],boca:['natural','carnuda','larga','sorriso','rosada','batom','escuros']},
   quadrado:{por:'Quadrado: fica bom o que suaviza o maxilar — ondas, cachos, camadas, franja de lado e barba arredondada.',
-    cabelo:['curto','desfiado','baguncado','ondulado','franjalado','repartido','chanellado','chanelvirado','medio','longo','longolado','rabolado','cacheado','black','coque'],
+    cabelo:['curto','desfiado','baguncado','ondulado','franjalado','repartido','chanellado','chanelvirado','medio','longo','longolado','rabolado','cacheado','black','coque','bobrepicado','onduladovol','longoond','longoondlado','ombro','shag','cachovol','boblado','mullet'],
     barba:['nenhuma','curta','queixo','circular','cavanhaque','pontuda','ancora'],
     nariz:['normal','fino','aquilino','grande','arrebitado'],boca:['natural','carnuda','sorriso','rosada','batom','escuros','biquinho']},
   trinv:{por:'Triângulo invertido: testa larga — fica bom volume embaixo (chanel, pontas viradas, médio) e barba cheia para dar corpo ao queixo.',
-    cabelo:['curto','franjalado','desfiado','chanel','chanelfranja','chanelvirado','chanellado','medio','longofranja','longolado','chiquinha','rabolado','ondulado','cacheado'],
+    cabelo:['curto','franjalado','desfiado','chanel','chanelfranja','chanelvirado','chanellado','medio','longofranja','longolado','chiquinha','rabolado','ondulado','cacheado','pajem','bobrepicado','onduladovol','cachofranja','shag','longoondlado','bico'],
     barba:['nenhuma','curta','cheia','lenhador','quadrada','longa'],
     nariz:['pequeno','normal','arrebitado','bolinha','fino'],boca:['natural','carnuda','larga','sorriso','rosada','batom']},
   coracao:{por:'Coração: testa larga e queixo fino — fica bom franja, volume da altura do queixo para baixo e barba cheia.',
-    cabelo:['curto','franjalado','desfiado','tigela','chanel','chanelfranja','chanelvirado','chanellado','medio','longofranja','longolado','chiquinha','rabolado','ondulado'],
+    cabelo:['curto','franjalado','desfiado','tigela','chanel','chanelfranja','chanelvirado','chanellado','medio','longofranja','longolado','chiquinha','rabolado','ondulado','pajem','bobrepicado','onduladovol','cachofranja','shag','bico','ombro'],
     barba:['nenhuma','curta','cheia','lenhador','quadrada'],
     nariz:['pequeno','arrebitado','bolinha','normal','fino'],boca:['natural','carnuda','larga','sorriso','rosada','batom','escuros']},
   diamante:{por:'Diamante: maçãs largas, testa e queixo estreitos — fica bom franja, volume na testa e no queixo e barba que preenche.',
-    cabelo:['curto','franjalado','desfiado','tigela','chanelfranja','chanelvirado','chanellado','longofranja','longolado','medio','coquealto','topete','baguncado','ondulado'],
+    cabelo:['curto','franjalado','desfiado','tigela','chanelfranja','chanelvirado','chanellado','longofranja','longolado','medio','coquealto','topete','baguncado','ondulado','cachofranja','pajem','shag','bobrepicado','onduladovol','longoondlado','mullet'],
     barba:['nenhuma','curta','cheia','quadrada','lenhador','queixo'],
     nariz:['normal','fino','aquilino','pequeno','arrebitado'],boca:['natural','carnuda','sorriso','rosada','batom','larga']},
   triangulo:{por:'Triângulo (pera): maxilar largo — fica bom volume em cima (topete, cachos, coque alto) e barba curtinha.',
-    cabelo:['arrepiado','repartido','topete','baguncado','desfiado','cacheado','black','coquealto','coque','rabo','longo','medio'],
+    cabelo:['arrepiado','repartido','topete','baguncado','desfiado','cacheado','black','coquealto','coque','rabo','longo','medio','afroliso','cachovol','mullet','meiopreso','assimetrico','ombro'],
     barba:['nenhuma','curta','cavanhaque','mosca','circular','queixo'],
     nariz:['normal','pequeno','grande','bolinha','largo'],boca:['natural','fina','rosada','batom','pequena','biquinho','sorriso']},
   alongado:{por:'Alongado: fica bom o que encurta — franja, volume nos lados, cachos e barba cheia.',
-    cabelo:['tigela','franjalado','desfiado','ondulado','chanel','chanelfranja','chanelvirado','chanellado','medio','longofranja','cacheado','black','chiquinha','baguncado'],
+    cabelo:['tigela','franjalado','desfiado','ondulado','chanel','chanelfranja','chanelvirado','chanellado','medio','longofranja','cacheado','black','chiquinha','baguncado','pajem','cachofranja','onduladovol','ondcurto','cachovol','afroliso','shag'],
     barba:['nenhuma','curta','cheia','lenhador','queixo'],
     nariz:['normal','grande','largo','bolinha','pequeno'],boca:['natural','carnuda','larga','sorriso','rosada','batom','escuros']}};
 const FILTRA={cabelo:CABELOS,barba:BARBAS,bigode:BIGODES,olhar:OLHARES,olhoCor:CORES_OLHO,nariz:NARIZES,boca:BOCAS,chapeu:CHAPEUS,oculos:OCULOS,brinco:BRINCOS};
 function listaPadrao(r,k){const L=(COMBINA[r]||COMBINA.oval)[k];return L===TUDO||!L?FILTRA[k].map(x=>x[0]):L.slice()}
-function listaCombina(r,k){const o=S.combina&&S.combina[r]&&S.combina[r][k];return Array.isArray(o)?o:listaPadrao(r,k)}
+const CAB_NOVOS=['bobrepicado','assimetrico','onduladovol','bico','pajem','mullet','cachofranja','cachovol','afroliso','boblado','ondcurto','shag','longoond','ombro','longoondlado','meiopreso'];
+function listaCombina(r,k){if(S.combina&&!S.cab16){S.cab16=1;Object.entries(S.combina).forEach(([rr,o])=>{if(Array.isArray(o.cabelo))listaPadrao(rr,'cabelo').forEach(v=>{if(CAB_NOVOS.includes(v)&&!o.cabelo.includes(v))o.cabelo.push(v)})})}
+  const o=S.combina&&S.combina[r]&&S.combina[r][k];return Array.isArray(o)?o:listaPadrao(r,k)}
 const combina=(rosto,campo,v)=>listaCombina(ROSTO[rosto]?rosto:'oval',campo).includes(v);
 const regraMinha=r=>!!(S.combina&&S.combina[r]&&Object.keys(S.combina[r]).length);
 function setCombina(r,k,v,on){S.combina=S.combina||{};S.combina[r]=S.combina[r]||{};const L=listaCombina(r,k).filter(x=>x!==v);if(on)L.push(v);S.combina[r][k]=L}
@@ -1581,7 +1623,7 @@ $('cbCorpo').addEventListener('click',e=>{const t=e.target;
 $('cbPadrao').onclick=()=>{const P=CB_PASSOS[cbP];if(S.combina&&S.combina[cbR]&&P.c){P.c.forEach(([k])=>delete S.combina[cbR][k]);if(!Object.keys(S.combina[cbR]).length)delete S.combina[cbR]}save();renderCb()};
 $('cbFechar').onclick=()=>$('cb').close();
 $('cb').addEventListener('close',()=>{const c=byId(sel);if(c)renderForm()});
-if(location.hostname==='localhost')window.__fz={get ROSTO(){return ROSTO},mkChar,fotoGerar,SKINS,FOTO};
+if(location.hostname==='localhost')window.__fz={get ROSTO(){return ROSTO},mkChar,fotoGerar,SKINS,FOTO,buildPessoa,T,HAIRS};
 function setVisual(v){VISUAL=v==='desenho'?'desenho':'liso';S.visual2=VISUAL;delete S.visual;$('visualSel').value=VISUAL;Object.keys(CH).forEach(dropCh);setSig='';document.body.dataset.visual=VISUAL;
   const d=VISUAL==='desenho';hemiL.intensity=d?.5:.72;sun.intensity=d?.62:.95;fillL.intensity=d?.16:.35}
 $('visualSel').addEventListener('change',e=>{e.stopPropagation();setVisual(e.target.value);renderAll();save()});
