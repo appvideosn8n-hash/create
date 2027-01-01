@@ -198,7 +198,7 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
       <h2>No vídeo</h2>
       <label class="check"><input type="checkbox" id="o-legenda"> Legenda com a fala</label>
       <label class="check"><input type="checkbox" id="o-nomes"> Faixa com o nome de quem fala</label>
-      <div class="row"><button id="reset" class="ghost">Recomeçar com o exemplo</button></div>
+      <div class="row"><button id="reset" class="ghost">Apagar todas as cenas</button></div>
     </div>
 
     <div class="pane" id="p-elenco" hidden>
@@ -853,29 +853,13 @@ function exemplo(){
   const gil=mkChar({tipo:'grilo',nome:'Grilo Gilmar',roupaCor:'#5fbf3a',voz:'airy',ritmo:1.25});
   const kelly=mkChar({nome:'Dona Kelly',pele:'#f0c09e',cabeca:1.4,cabelo:'longo',cabeloCor:'#f0cf6a',chapeu:'bone',chapeuCor:'#e8459a',roupa:'camiseta',roupaCor:'#e8459a',calcaCor:'#2b3f7a',estampa:'K',voz:'airy',ritmo:1.1,alt:.95});
   const ana=mkChar({tipo:'aranha',nome:'Ana Aranha',roupaCor:'#c0392b',voz:'rounded',ritmo:1.15});
-  const L1=(c,acao,emo,plat,texto,dest=0)=>({c:c.id,acao,emo,plat,texto,dest});
-  const s1=mkCena({nome:'O comício',cen:'rua',itens:[{id:'e1',t:'poste',x:-1.8,z:-2.9},{id:'e2',t:'arvore',x:2,z:-3.4},{id:'e3',t:'placa',x:0,y:3,txt:'VOTE NO JUCA'}],obj:'churrasqueira',plateia:true,platCor:'#d6303c',platEst:'JUCA',titulo:'Comício do Juca',faixa:'Paródia · Parte 1',
-    elenco:{[juca.id]:{x:0,sobre:false},[tania.id]:{x:-.32,sobre:true},[gil.id]:{x:.36,sobre:true}},
-    falas:[L1(juca,'cantar','feliz','comemora','Companheiros e companheiras! Eu prometi picanha no domingo!'),
-      L1(juca,'apontar','feliz','aplaude','E a picanha chegou! Crocante, fresquinha e com seis perninhas!'),
-      L1(tania,'bravo','bravo','ri','Ei, ei! Eu não sou picanha, eu sou tanajura!'),
-      L1(juca,'ombros','neutro','ri','Minha filha, tanajura é a picanha do sertão.'),
-      L1(gil,'pular','surpreso','vaia','E eu? Eu vim só fazer o show de abertura!'),
-      L1(juca,'comemorar','feliz','comemora','Então solta o forró, que o espetinho tá servido!')]});
-  const s2=mkCena({nome:'Recebidos da Kelly',cen:'festa',itens:[{id:'e4',t:'caixasom',x:-1.9,z:-2.6},{id:'e5',t:'caixasom',x:1.9,z:-2.6},{id:'e6',t:'varalluzes',x:0,y:3.3}],obj:'mesa',titulo:'Arrasta-pé da Tanajura',faixa:'Parte 2',
-    elenco:{[juca.id]:{x:-.8,sobre:false},[kelly.id]:{x:.8,sobre:false},[tania.id]:{x:-.28,sobre:true},[ana.id]:{x:.3,sobre:true}},
-    falas:[L1(kelly,'acenar','feliz','calma','Oi, gente! Recebidos do dia: um prato de tanajura gourmet!'),
-      L1(ana,'bravo','bravo','calma','Gourmet é a sua avó! Eu sou aranha, tô aqui de penetra!'),
-      L1(kelly,'rebolar','feliz','calma','Usa o meu cupom KELLY10 que sai mais barato!'),
-      L1(juca,'dancar','feliz','calma','Desconto bom é esse! Bota mais um prato pra mim!'),
-      L1(tania,'voar','surpreso','calma','Pro prato não! Eu vou é voar daqui!'),
-      L1(juca,'cair','surpreso','calma','Ai, minha coluna!')]});
-  return{v:1,chars:[juca,tania,gil,kelly,ana],cenas:[s1,s2],cur:0,legenda:true,nomes:true}}
+  return{v:1,semExemplo:true,chars:[juca,tania,gil,kelly,ana],cenas:[cenaVazia(1)],cur:0,legenda:true,nomes:true}}
+function cenaVazia(n){return mkCena({nome:'Cena '+n,cen:'casa'})}
 
 /* ---------- interface ---------- */
 const opts=(arr,v)=>arr.map(([k,n])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(n)}</option>`).join('');
 [['f-tipo',TIPOS],['f-corpo',CORPOS],['f-cabelo',CABELOS],['f-barba',BARBAS],['f-bigode',BIGODES],['f-oculos',OCULOS],['f-nariz',NARIZES],['f-rosto',ROSTOS],['f-boca',BOCAS],['f-olhar',OLHARES],['f-olhoCor',CORES_OLHO],['f-chapeu',CHAPEUS],['f-roupa',ROUPAS],['f-voz',VOZES],['c-obj',OBJS],['c-cam',CAMS]].forEach(([id,a])=>$(id).innerHTML=opts(a));
-function renderCenaChips(){const h=S.cenas.map((c,i)=>`<button data-cena="${i}" aria-pressed="${i===S.cur}">${i+1}. ${esc(c.nome)}</button>`).join('');$('cenaChips').innerHTML=h;$('cenaChips2').innerHTML=h;$('delCena').disabled=S.cenas.length<2}
+function renderCenaChips(){const h=S.cenas.map((c,i)=>`<button data-cena="${i}" aria-pressed="${i===S.cur}">${i+1}. ${esc(c.nome)}</button>`).join('');$('cenaChips').innerHTML=h;$('cenaChips2').innerHTML=h;}
 function renderCena(){const c=cenaAt();
   ['nome','cor1','cor2','cor3','obj','cam','titulo','faixa'].forEach(k=>$('c-'+k).value=c[k]??'');renderElLib();renderElCena();$('c-plateia').checked=!!c.plateia;
   $('cens').innerHTML=Object.entries(CEN).map(([k,v])=>`<button data-cen="${k}" aria-pressed="${c.cen===k}" style="background:linear-gradient(180deg,${v.c[0]} 55%,${v.c[1]} 55%)">${esc(v.nome)}</button>`).join('');
@@ -1084,7 +1068,7 @@ const pickCena=e=>{const b=e.target.closest('[data-cena]');if(!b||playing)return
 $('cenaChips').addEventListener('click',pickCena);$('cenaChips2').addEventListener('click',pickCena);
 $('addCena').onclick=()=>{if(playing)return;const c=mkCena({nome:'Cena '+(S.cenas.length+1),cen:'casa'});S.cenas.push(c);showSub('cenario');S.cur=S.cenas.length-1;RT={};renderAll();save()};
 $('dupCena').onclick=()=>{if(playing)return;const c=JSON.parse(JSON.stringify(cenaAt()));c.id=nid('s');c.nome+=' (cópia)';S.cenas.splice(S.cur+1,0,c);S.cur++;RT={};renderAll();save()};
-let delArm=0;$('delCena').onclick=()=>{if(playing||S.cenas.length<2)return;if(Date.now()-delArm>3000){delArm=Date.now();$('delCena').textContent='Toque de novo para excluir';setTimeout(()=>$('delCena').textContent='Excluir cena',3000);return}S.cenas.splice(S.cur,1);S.cur=Math.max(0,S.cur-1);RT={};$('delCena').textContent='Excluir cena';renderAll();save()};
+let delArm=0;$('delCena').onclick=()=>{if(playing)return;if(Date.now()-delArm>3000){delArm=Date.now();$('delCena').textContent='Toque de novo para excluir';setTimeout(()=>$('delCena').textContent='Excluir cena',3000);return}S.cenas.splice(S.cur,1);if(!S.cenas.length)S.cenas=[cenaVazia(1)];S.cur=Math.max(0,Math.min(S.cur,S.cenas.length-1));RT={};$('delCena').textContent='Excluir cena';renderAll();save()};
 $('cens').addEventListener('click',e=>{const b=e.target.closest('[data-cen]');if(!b)return;const c=cenaAt(),v=CEN[b.dataset.cen];c.cen=b.dataset.cen;[c.cor1,c.cor2,c.cor3]=v.c;c.texto=v.texto;renderCena();save()});
 $('quem').addEventListener('click',e=>{if(playing)return;const c=cenaAt();
   const ad=e.target.closest('[data-qadd]');if(ad){const cid=ad.dataset.qadd;if(c.elenco[cid]||Object.keys(c.elenco).length>=CENA_MAX)return;const used=Object.values(c.elenco).map(p=>p.x);let x=0;for(const cand of[0,-.8,.8,-1.5,1.5,-.4,.4])if(!used.some(u=>Math.abs(u-cand)<.3)){x=cand;break}c.elenco[cid]={x,sobre:false};delete RT[cid];renderQuem();save();return}
@@ -1132,7 +1116,7 @@ $('el-cena').addEventListener('input',e=>{const k=e.target.dataset.k,card=e.targ
 function syncItens(c){if(!setG)return;const wz=WALLZ[c.cen]??-4,map={};(c.itens||[]).forEach(it=>map[it.id]=it);
   setG.children.forEach(P=>{const it=map[P.userData.item];if(!it)return;const E=ELEM[it.t];if(E.cat==='parede')P.position.set(it.x||0,it.y??E.y,wz);else P.position.set(it.x||0,0,it.z??E.z);P.rotation.y=(it.rot||0)*Math.PI/180;P.scale.setScalar(it.esc||1)})}
 const elSig=c=>(c.itens||[]).map(it=>it.id+it.t+(it.cor||'')+(it.txt??'')).join(',');
-let resetArm=0;$('reset').onclick=()=>{if(playing)return;if(Date.now()-resetArm>3000){resetArm=Date.now();$('reset').textContent='Isso apaga tudo. Toque de novo';setTimeout(()=>$('reset').textContent='Recomeçar com o exemplo',3000);return}Object.keys(CH).forEach(dropCh);S=exemplo();sel=S.chars[0].id;RT={};$('reset').textContent='Recomeçar com o exemplo';renderAll();save()};
+let resetArm=0;$('reset').onclick=()=>{if(playing)return;if(Date.now()-resetArm>3000){resetArm=Date.now();$('reset').textContent='Isso apaga todas as cenas. Toque de novo';setTimeout(()=>$('reset').textContent='Apagar todas as cenas',3000);return}S.cenas=[cenaVazia(1)];S.cur=0;RT={};$('reset').textContent='Apagar todas as cenas';renderAll();save()};
 
 $('charChips').addEventListener('click',e=>{const b=e.target.closest('[data-sel]');if(!b)return;sel=b.dataset.sel;renderCharChips();renderForm()});
 $('f-pele').addEventListener('click',e=>{const b=e.target.closest('[data-skin]');if(!b)return;byId(sel).pele=b.dataset.skin;renderForm();save()});
@@ -1351,7 +1335,8 @@ $('nv-lista').addEventListener('click',e=>{const a=e.target.closest('[data-abrir
 nvIniciar();
 window.claude?.hot?.snapshot?.(()=>S);
 function start(d){let s=d&&d.cenas?d:null;if(!s){try{s=JSON.parse(localStorage.getItem('fuzue3d')||'null')}catch(e){}}
-  if(s&&s.cenas&&s.cenas.length&&s.chars&&s.chars.length){S=Object.assign({legenda:true,nomes:true,cur:0},s);S.chars=S.chars.map(c=>mkChar(c));S.cenas=S.cenas.map(c=>mkCena(c))}else S=exemplo();
+  if(s&&s.cenas&&s.cenas.length&&s.chars&&s.chars.length){S=Object.assign({legenda:true,nomes:true,cur:0},s);S.chars=S.chars.map(c=>mkChar(c));S.cenas=S.cenas.map(c=>mkCena(c));
+    if(!S.semExemplo){S.cenas=S.cenas.filter(c=>c.nome!=='O comício'&&c.nome!=='Recebidos da Kelly');if(!S.cenas.length)S.cenas=[cenaVazia(1)];S.cur=Math.min(S.cur||0,S.cenas.length-1);S.semExemplo=true;save()}}else S=exemplo();
   sel=S.chars[0].id;renderAll();requestAnimationFrame(frame);
   document.fonts?.ready.then(()=>{setSig=''})}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
