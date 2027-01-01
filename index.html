@@ -68,6 +68,9 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
 .subtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0 12px}.subtabs button{height:auto;min-height:48px;padding:6px 4px;font-size:14px;line-height:1.15;background:var(--deep);color:var(--mut);border:2px solid transparent}.subtabs button[aria-pressed=true]{background:var(--sun);color:#1a1440;border-color:var(--sun)}
 @media (max-width:420px){.subtabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .quem .opts label{display:grid;gap:2px;font-size:14px;color:var(--mut)}
+#cform[data-g="basico"]>:not(.g-basico){display:none!important}#cform[data-g="corpo"]>:not(.g-corpo){display:none!important}#cform[data-g="rosto"]>:not(.g-rosto){display:none!important}#cform[data-g="olhos"]>:not(.g-olhos){display:none!important}#cform[data-g="cabelo"]>:not(.g-cabelo){display:none!important}#cform[data-g="barba"]>:not(.g-barba){display:none!important}#cform[data-g="roupa"]>:not(.g-roupa){display:none!important}#cform[data-g="acessorios"]>:not(.g-acessorios){display:none!important}#cform[data-g="voz"]>:not(.g-voz){display:none!important}
+.ctabs{grid-template-columns:repeat(5,minmax(0,1fr))}#cform.bicho[data-g="roupa"]>.g-roupa:not(.pp){display:grid!important}
+@media (max-width:420px){.ctabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .quem{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;background:var(--deep);border-radius:14px;padding:8px 12px;margin-bottom:8px}
 .quem .check{min-height:36px}
 .quem .opts{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:center}
@@ -208,44 +211,41 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
         <div class="row" id="pgTabs"><button data-pg="h">Homens</button><button data-pg="m">Mulheres</button></div>
         <div id="prontos" class="prontos"></div><p id="prontoMsg" class="hstat" role="status" aria-live="polite"></p>
       </details>
-      <div class="form" id="cform">
-        <h3 class="sec full">Básico</h3>
-        <label>Tipo<select id="f-tipo"></select></label>
-        <label>Nome<input id="f-nome" maxlength="20"></label>
-        <label class="full">Tamanho<input type="range" id="f-alt" min="0.7" max="1.35" step="0.01"></label>
-        <h3 class="sec full pp">Corpo e pele</h3>
-        <div class="full pp"><span class="lb">Tom de pele</span><div class="sw" id="f-pele"></div></div>
-        <label class="full pp">Tamanho da cabeça (caricatura)<input type="range" id="f-cabeca" min="1" max="1.8" step="0.05"></label>
-        <label class="pp">Corpo<select id="f-corpo"></select></label>
-        <h3 class="sec full pp">Rosto</h3>
-        <label class="pp">Formato do rosto<select id="f-rosto"></select></label>
-        <label class="check pp"><input type="checkbox" id="o-todas"> Mostrar todas as opções</label>
-        <p class="dica full pp" id="dica"></p>
-        <label class="pp">Nariz<select id="f-nariz"></select></label>
-        <label class="pp">Boca<select id="f-boca"></select></label>
-        <h3 class="sec full pp">Olhos</h3>
-        <label class="pp">Olhar<select id="f-olhar"></select></label>
-        <label class="pp">Cor dos olhos<select id="f-olhoCor"></select></label>
-        <label class="pp">Óculos<select id="f-oculos"></select></label>
-        <h3 class="sec full pp">Cabelo, barba e bigode</h3>
-        <label class="pp">Cabelo<select id="f-cabelo"></select></label>
-        <label class="pp">Cor do cabelo e barba<input type="color" id="f-cabeloCor"></label>
-        <label class="pp">Barba<select id="f-barba"></select></label>
-        <label class="pp">Bigode<select id="f-bigode"></select></label>
-        <h3 class="sec full">Roupa e acessórios</h3>
-        <label class="pp">Roupa<select id="f-roupa"></select></label>
-        <label><span id="corLb">Cor da roupa</span><input type="color" id="f-roupaCor"></label>
-        <label class="pp">Cor da calça<input type="color" id="f-calcaCor"></label>
-        <label class="pp">Estampa na roupa<input id="f-estampa" maxlength="5" placeholder="Nenhuma"></label>
-        <label class="pp">Cor da estampa<input type="color" id="f-estampaCor"></label>
-        <label class="pp">Chapéu<select id="f-chapeu"></select></label>
-        <label class="pp">Cor do chapéu<input type="color" id="f-chapeuCor"></label>
-        <label class="check full pp"><input type="checkbox" id="f-mic"> Segura o microfone o tempo todo</label>
-        <h3 class="sec full">Voz</h3>
-        <label>Voz<select id="f-voz"></select></label>
-        <label>Ritmo da fala<input type="range" id="f-ritmo" min="0.7" max="1.5" step="0.05"></label>
+      <nav class="subtabs ctabs" id="ctabs" aria-label="Partes do personagem">
+        <button data-cg="basico" aria-pressed="true">✏️ Básico</button><button data-cg="corpo" aria-pressed="false">🧍 Corpo</button><button data-cg="rosto" aria-pressed="false">🙂 Rosto</button><button data-cg="olhos" aria-pressed="false">👀 Olhos</button><button data-cg="cabelo" aria-pressed="false">💇 Cabelo</button><button data-cg="barba" aria-pressed="false">🧔 Barba</button><button data-cg="roupa" aria-pressed="false">👕 Roupa</button><button data-cg="acessorios" aria-pressed="false">🧢 Acessórios</button><button data-cg="voz" aria-pressed="false">🎤 Voz</button>
+      </nav>
+      <div class="form" id="cform" data-g="basico">
+        <label class="g-basico">Tipo<select id="f-tipo"></select></label>
+        <label class="g-basico">Nome<input id="f-nome" maxlength="20"></label>
+        <label class="full g-basico">Tamanho<input type="range" id="f-alt" min="0.7" max="1.35" step="0.01"></label>
+        <div class="full pp g-corpo"><span class="lb">Tom de pele</span><div class="sw" id="f-pele"></div></div>
+        <label class="full pp g-corpo">Tamanho da cabeça (caricatura)<input type="range" id="f-cabeca" min="1" max="1.8" step="0.05"></label>
+        <label class="pp g-corpo">Corpo<select id="f-corpo"></select></label>
+        <label class="pp g-rosto">Formato do rosto<select id="f-rosto"></select></label>
+        <label class="check pp g-rosto g-cabelo g-barba"><input type="checkbox" id="o-todas"> Mostrar todas as opções</label>
+        <p class="dica full pp g-rosto g-cabelo g-barba" id="dica"></p>
+        <label class="pp g-rosto">Nariz<select id="f-nariz"></select></label>
+        <label class="pp g-rosto">Boca<select id="f-boca"></select></label>
+        <label class="pp g-olhos">Olhar<select id="f-olhar"></select></label>
+        <label class="pp g-olhos">Cor dos olhos<select id="f-olhoCor"></select></label>
+        <label class="pp g-cabelo">Cabelo<select id="f-cabelo"></select></label>
+        <label class="pp g-cabelo g-barba">Cor do cabelo e barba<input type="color" id="f-cabeloCor"></label>
+        <label class="pp g-barba">Barba<select id="f-barba"></select></label>
+        <label class="pp g-barba">Bigode<select id="f-bigode"></select></label>
+        <label class="pp g-roupa">Roupa<select id="f-roupa"></select></label>
+        <label class="g-roupa g-basico-bicho"><span id="corLb">Cor da roupa</span><input type="color" id="f-roupaCor"></label>
+        <label class="pp g-roupa">Cor da calça<input type="color" id="f-calcaCor"></label>
+        <label class="pp g-roupa">Estampa na roupa<input id="f-estampa" maxlength="5" placeholder="Nenhuma"></label>
+        <label class="pp g-roupa">Cor da estampa<input type="color" id="f-estampaCor"></label>
+        <label class="pp g-acessorios">Chapéu ou boné<select id="f-chapeu"></select></label>
+        <label class="pp g-acessorios">Cor do chapéu<input type="color" id="f-chapeuCor"></label>
+        <label class="pp g-acessorios">Óculos<select id="f-oculos"></select></label>
+        <label class="check full pp g-acessorios"><input type="checkbox" id="f-mic"> Segura o microfone o tempo todo</label>
+        <label class="g-voz">Voz<select id="f-voz"></select></label>
+        <label class="g-voz">Ritmo da fala<input type="range" id="f-ritmo" min="0.7" max="1.5" step="0.05"></label>
+        <div class="row full g-voz"><button id="ouvir">Ouvir a voz</button></div>
       </div>
-      <div class="row"><button id="ouvir">Ouvir a voz</button></div>
+
     </div>
 
     <div class="pane" id="p-falas" hidden>
@@ -961,13 +961,13 @@ $('prontos').addEventListener('click',e=>{const b=e.target.closest('[data-pronto
   const p=PRONTOS[+b.dataset.pronto],o=Object.assign({},p);delete o.g;
   let nome=o.nome,k=2;while(S.chars.some(c=>c.nome===nome))nome=o.nome+' '+k++;o.nome=nome;
   const c=mkChar(o);S.chars.push(c);const cena=cenaAt();
-  if(Object.keys(cena.elenco).length<5){const used=Object.values(cena.elenco).map(q=>q.x);let x=0;for(const cand of[0,-.8,.8,-1.5,1.5,-.4,.4])if(!used.some(u=>Math.abs(u-cand)<.3)){x=cand;break}cena.elenco[c.id]={x,sobre:false}}
-  sel=c.id;renderAll();save();$('prontoMsg').textContent=`${nome} entrou no elenco${cena.elenco[c.id]?' e já está na cena atual':''}. Dá para mudar tudo nele abaixo.`});
+  sel=c.id;renderAll();save();$('prontoMsg').textContent=`${nome} entrou nos seus personagens. Dá para mudar tudo nele abaixo. Para usar numa cena, vá em Cenas, 🧍 Personagens.`});
 renderProntos();
 function renderForm(){const c=byId(sel);if(!c)return;renderFiltros(c);
   ['tipo','nome','cabeca','corpo','cabelo','cabeloCor','barba','bigode','oculos','nariz','rosto','boca','olhar','olhoCor','chapeu','chapeuCor','roupa','roupaCor','calcaCor','estampa','estampaCor','alt','voz','ritmo'].forEach(k=>$('f-'+k).value=c[k]);$('f-mic').checked=!!c.mic;
   $('f-pele').innerHTML=SKINS.map(s=>`<button data-skin="${s}" aria-label="Tom de pele" aria-pressed="${c.pele===s}" style="background:${s}"></button>`).join('');
-  const bug=c.tipo!=='pessoa';document.querySelectorAll('#cform .pp').forEach(e=>e.hidden=bug);$('corLb').textContent=bug?'Cor do bicho':'Cor da roupa'}
+  const bug=c.tipo!=='pessoa';document.querySelectorAll('#cform .pp').forEach(e=>e.hidden=bug);
+  document.querySelectorAll('#ctabs [data-cg]').forEach(b=>b.hidden=bug&&['corpo','rosto','olhos','cabelo','barba','acessorios'].includes(b.dataset.cg));if(bug&&!['basico','roupa','voz'].includes($('cform').dataset.g))showCg('basico');$('corLb').textContent=bug?'Cor do bicho':'Cor da roupa'}
 function renderLines(){const c=cenaAt(),ids=Object.keys(c.elenco).filter(byId);
   if(!ids.length){$('lines').innerHTML='<p class="empty">Ninguém está nesta cena ainda. Marque os personagens na aba Cenas.</p>';$('addLine').disabled=true;return}$('addLine').disabled=playing;
   const who=ids.map(id=>[id,byId(id).nome]);
@@ -1120,12 +1120,14 @@ let resetArm=0;$('reset').onclick=()=>{if(playing)return;if(Date.now()-resetArm>
 
 $('charChips').addEventListener('click',e=>{const b=e.target.closest('[data-sel]');if(!b)return;sel=b.dataset.sel;renderCharChips();renderForm()});
 $('f-pele').addEventListener('click',e=>{const b=e.target.closest('[data-skin]');if(!b)return;byId(sel).pele=b.dataset.skin;renderForm();save()});
+function showCg(k){$('cform').dataset.g=k;document.querySelectorAll('#ctabs [data-cg]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cg===k))}
+$('ctabs').addEventListener('click',e=>{const b=e.target.closest('[data-cg]');if(b)showCg(b.dataset.cg)});
 $('cform').addEventListener('input',e=>{const c=byId(sel);if(!c||!e.target.id.startsWith('f-'))return;const k=e.target.id.slice(2);
   c[k]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;
   if(k==='tipo'){const bug=c.tipo!=='pessoa';if(bug&&c.ritmo<1.1)c.ritmo=1.2;renderForm()}
   if(['rosto','cabelo','barba'].includes(k))renderFiltros(c);if(k==='nome'||k==='roupaCor')renderCharChips();save()});
 $('o-todas').addEventListener('change',e=>{e.stopPropagation();S.todasOpcoes=e.target.checked;const c=byId(sel);if(c)renderFiltros(c);save()});
-$('addChar').onclick=()=>{const n=S.chars.length;const c=mkChar({nome:'Personagem '+(n+1),pele:SKINS[(n*2+1)%6],roupaCor:['#9b59d0','#2fb6c4','#e2484f','#f39a2f'][n%4],cabelo:['curto','longo','cacheado','topete'][n%4],voz:VOZES[n%4][0]});S.chars.push(c);const cena=cenaAt();if(Object.keys(cena.elenco).length<5)cena.elenco[c.id]={x:[-1.4,1.4,0,-.7,.7][n%5],sobre:false};sel=c.id;renderAll();save()};
+$('addChar').onclick=()=>{const n=S.chars.length;const c=mkChar({nome:'Personagem '+(n+1),pele:SKINS[(n*2+1)%6],roupaCor:['#9b59d0','#2fb6c4','#e2484f','#f39a2f'][n%4],cabelo:['curto','longo','cacheado','topete'][n%4],voz:VOZES[n%4][0]});S.chars.push(c);sel=c.id;renderAll();save()};
 $('dupChar').onclick=()=>{const o=byId(sel);if(!o)return;const c=Object.assign({},o,{id:nid('c'),nome:o.nome+' 2'});S.chars.push(c);sel=c.id;renderCharChips();renderForm();renderQuem();save()};
 let delC=0;$('delChar').onclick=()=>{if(playing||S.chars.length<2)return;if(Date.now()-delC>3000){delC=Date.now();$('delChar').textContent='Toque de novo para remover';setTimeout(()=>$('delChar').textContent='Remover',3000);return}
   S.chars=S.chars.filter(c=>c.id!==sel);S.cenas.forEach(s=>{delete s.elenco[sel];s.falas=s.falas.filter(l=>l.c!==sel)});dropCh(sel);delete RT[sel];sel=S.chars[0].id;$('delChar').textContent='Remover';renderAll();save()};
@@ -1265,9 +1267,11 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/
   if(sig!==setSig){setSig=sig;buildSet(cena)}syncItens(cena);
   anims.forEach(f=>f(t,dt));crowdAnim(t,dt);
   for(const id in CH)CH[id].ch.root.visible=false;
-  const ids=Object.keys(cena.elenco).filter(byId),top=PTOP[cena.obj]||0;
+  // na aba Personagens, quem está sendo editado aparece no palco mesmo fora da cena
+  const EL=(!playing&&!playCena&&tab==='elenco'&&byId(sel)&&!cena.elenco[sel])?Object.assign({},cena.elenco,{[sel]:{x:0,sobre:false,z:.6}}):cena.elenco;
+  const ids=Object.keys(EL).filter(byId),top=PTOP[cena.obj]||0;
   const spk=speakingId&&ids.includes(speakingId)?RT[speakingId]:null;
-  ids.forEach(id=>{const c=byId(id),p=cena.elenco[id],r=rtGet(id,p),ch=getCh(c);ch.root.visible=true;
+  ids.forEach(id=>{const c=byId(id),p=EL[id],r=rtGet(id,p),ch=getCh(c);ch.root.visible=true;
     if(!playing&&r.target==null)r.x=p.x;
     if(r.target!=null){const dx=r.target-r.x,st=1.1*dt;if(Math.abs(dx)<=st){r.x=r.target;r.target=null;r.walking=false;const f=r.onArrive;r.onArrive=null;f&&f()}else{r.walking=true;r.x+=Math.sign(dx)*st;r.wdir=Math.sign(dx);r.ph+=dt*9}}
     r.at+=dt;r.bt-=dt;if(r.bt<0){r.blink=.12;r.bt=2+Math.random()*3.5}if(r.blink>0)r.blink-=dt;
