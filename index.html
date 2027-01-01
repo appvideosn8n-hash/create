@@ -82,6 +82,10 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
 .modacoes{background:var(--deep);border:2px solid var(--sun);border-radius:14px;padding:10px 12px;margin:10px 0}.modacoes>b{display:block;margin-bottom:6px;color:var(--sun)}
 .modbanner{background:#ffd23f22;border:2px solid var(--sun);border-radius:14px;padding:8px 12px;margin:10px 0}.modbanner p{margin:0 0 6px}
 .pronto.pfoto[aria-pressed=true]{outline:3px solid var(--sun)}
+.cbdlg{width:min(760px,96vw)}.cbdlg h3{margin:0 0 8px}
+.cbgrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;max-height:46vh;overflow:auto;padding:4px}
+.cbop{display:grid;justify-items:center;gap:4px;height:auto;min-height:0;padding:6px 4px 8px;border-radius:14px;font-size:12.5px;line-height:1.15;background:var(--deep);opacity:.55}
+.cbop[aria-pressed=true]{opacity:1;background:#27a35a55;outline:2px solid #4fd08a}
 .delbar{background:#e2302f22;border:2px solid var(--red);border-radius:14px;padding:8px 12px;margin:8px 0}.delbar p{margin:0 0 6px}
 #charChips.apagando .cfoto{opacity:.75}#charChips.apagando .cfoto.marcado{opacity:1;background:var(--red);outline:3px solid #fff}
 #charChips.apagando .cfoto.marcado span::before{content:'🗑️ '}
@@ -151,6 +155,15 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
   </div>
   <p id="nv-msg" class="hstat" role="status" aria-live="polite"></p>
 </dialog>
+<dialog id="cb" class="nv cbdlg" aria-labelledby="cb-tit"><h3 id="cb-tit">⚙️ O que combina com cada rosto</h3>
+  <div class="row" id="cbModo"><button data-cbm="rosto">Por formato de rosto</button><button data-cbm="cabelo">Por cabelo</button></div>
+  <label id="cbRostoL">Formato do rosto<select id="cbRosto"></select></label>
+  <label id="cbCabeloL" style="display:none">Cabelo<select id="cbCabelo"></select></label>
+  <div class="row" id="cbCampos"><button data-cbc="cabelo">💇 Cabelo</button><button data-cbc="barba">🧔 Barba</button><button data-cbc="nariz">👃 Nariz</button><button data-cbc="boca">👄 Boca</button></div>
+  <p class="dica" id="cbDica"></p>
+  <div id="cbGrade" class="cbgrade"></div>
+  <div class="row"><button id="cbTodos" class="ghost">Marcar todos</button><button id="cbNenhum" class="ghost">Desmarcar todos</button><button id="cbPadrao" class="ghost">Voltar ao que eu sugeri</button></div>
+  <div class="row"><button id="cbFechar">Pronto</button></div></dialog>
 <main class="app" id="app">
   <section class="stage">
     <canvas id="cv" width="720" height="1280" aria-label="Palco 3D da cena"></canvas>
@@ -256,6 +269,7 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
         <label class="pp g-rosto">Formato do rosto<select id="f-rosto"></select></label>
         <label class="check pp g-rosto g-cabelo g-barba"><input type="checkbox" id="o-todas"> Mostrar todas as opções</label>
         <p class="dica full pp g-rosto g-cabelo g-barba" id="dica"></p>
+        <button type="button" id="cbAbrir" class="ghost full pp g-rosto g-cabelo g-barba">⚙️ Escolher o que combina com cada rosto</button>
         <label class="pp g-rosto">Nariz<select id="f-nariz"></select></label>
         <label class="pp g-rosto">Boca<select id="f-boca"></select></label>
         <label class="pp g-olhos">Olhar<select id="f-olhar"></select></label>
@@ -1000,7 +1014,11 @@ const COMBINA={
     barba:['nenhuma','curta','cheia','lenhador','queixo'],
     nariz:['normal','grande','largo','bolinha','pequeno'],boca:['natural','carnuda','larga','sorriso','rosada','batom','escuros']}};
 const FILTRA={cabelo:CABELOS,barba:BARBAS,nariz:NARIZES,boca:BOCAS};
-const combina=(rosto,campo,v)=>{const L=(COMBINA[rosto]||COMBINA.oval)[campo];return L===TUDO||L.includes(v)};
+function listaPadrao(r,k){const L=(COMBINA[r]||COMBINA.oval)[k];return L===TUDO?FILTRA[k].map(x=>x[0]):L.slice()}
+function listaCombina(r,k){const o=S.combina&&S.combina[r]&&S.combina[r][k];return Array.isArray(o)?o:listaPadrao(r,k)}
+const combina=(rosto,campo,v)=>listaCombina(ROSTO[rosto]?rosto:'oval',campo).includes(v);
+const regraMinha=r=>!!(S.combina&&S.combina[r]&&Object.keys(S.combina[r]).length);
+function setCombina(r,k,v,on){S.combina=S.combina||{};S.combina[r]=S.combina[r]||{};const L=listaCombina(r,k).filter(x=>x!==v);if(on)L.push(v);S.combina[r][k]=L}
 // monta um select: o que combina vem primeiro (ou sozinho); o valor atual nunca some
 function optsFiltro(list,val,ok,todas,rotulo){const bom=list.filter(([k])=>ok(k)),ruim=list.filter(([k])=>!ok(k));
   const o=([k,n],nc)=>`<option value="${esc(k)}"${k===val?' selected':''}${nc?' class="nc"':''}>${esc(n)}${nc?' (não combina)':''}</option>`;
@@ -1011,7 +1029,7 @@ function renderFiltros(c){const todas=!!S.todasOpcoes,rn=(ROSTO[c.rosto]||ROSTO.
   // o contrário também vale: com um cabelo escolhido, aparecem os rostos que combinam com ele
   const okR=r=>c.cabelo==='careca'||combina(r,'cabelo',c.cabelo);
   $('f-rosto').innerHTML=optsFiltro(ROSTOS,c.rosto,okR,todas,'o cabelo '+(HAIRS[c.cabelo]||{n:''}).n.toLowerCase());
-  const C=COMBINA[c.rosto]||COMBINA.oval;$('dica').textContent=C.por+(todas?' As marcadas com ★ são as que combinam.':' Mostrando só o que combina: marque "Mostrar todas as opções" para ver o resto.')}
+  const C=COMBINA[c.rosto]||COMBINA.oval;$('dica').textContent=(regraMinha(c.rosto)?'Rosto '+rn+': usando as combinações que você escolheu.':C.por)+(todas?' As marcadas com ★ são as que combinam.':' Mostrando só o que combina: marque "Mostrar todas as opções" para ver o resto.')}
 /* ---------- personagens prontos: cada um montado com o que combina com o formato do rosto ---------- */
 const P0={tipo:'pessoa',olhar:'centro',mic:false,alt:1,ritmo:1,estampa:'',estampaCor:'#ffffff',chapeu:'nenhum',chapeuCor:'#d6303c',oculos:'nenhum',bigode:'nenhum',barba:'nenhuma',cabeca:1.4,corpo:'normal'};
 const PRONTOS=[
@@ -1470,6 +1488,29 @@ $('nv-lista').addEventListener('click',e=>{const a=e.target.closest('[data-abrir
   nvApagarArm='';sb.from('fuzue_projetos').delete().eq('id',x.dataset.apagar).then(({error})=>{if(error){nvMsg('Não apagou: '+error.message,true);return}if(nvProj&&nvProj.id===x.dataset.apagar){nvProj=null;localStorage.removeItem('fuzue3d-proj');nvRender()}nvMsg('Projeto apagado da nuvem.');nvLista()})});
 nvIniciar();
 window.claude?.hot?.snapshot?.(()=>S);
+let cbM='rosto',cbR='oval',cbC='cabelo',cbH='curto';
+function cbBase(){const c=byId(sel),p=c&&c.tipo==='pessoa'?c:{};return mkChar({pele:p.pele||SKINS[1],traco:p.traco||'masc',cabelo:'curto',cabeloCor:'#3b2416',barba:'nenhuma',bigode:'nenhum',nariz:'normal',boca:'natural',olhoCor:'#3a2416',roupa:'camiseta',roupaCor:'#8a93c8',cabeca:1.4})}
+function renderCb(){document.querySelectorAll('[data-cbm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cbm===cbM));document.querySelectorAll('[data-cbc]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cbc===cbC));
+  const porR=cbM==='rosto';$('cbRostoL').style.display=porR?'':'none';$('cbCampos').style.display=porR?'':'none';$('cbCabeloL').style.display=porR?'none':'';$('cbRosto').value=cbR;$('cbCabelo').value=cbH;$('cbPadrao').hidden=!porR;
+  const base=cbBase();let itens;
+  if(porR){const L=listaCombina(cbR,cbC);const ex=cbC==='barba'?{cabelo:base.cabelo}:{};
+    itens=FILTRA[cbC].map(([k,n])=>({k,n,on:L.includes(k),c:mkChar(Object.assign({},base,{rosto:cbR,[cbC]:k,traco:cbC==='barba'?'masc':base.traco},ex))}));
+    $('cbDica').textContent=`Toque para marcar (✔ combina) ou desmarcar. Só o que estiver marcado aparece na ficha para o rosto ${ROSTO[cbR].n.toLowerCase()}.`}
+  else{itens=ROSTOS.map(([k,n])=>({k,n,on:listaCombina(k,'cabelo').includes(cbH),c:mkChar(Object.assign({},base,{rosto:k,cabelo:cbH}))}));
+    $('cbDica').textContent=`Toque nos rostos que combinam com o cabelo ${(HAIRS[cbH]||{n:''}).n.toLowerCase()}. Com esse cabelo escolhido, só esses rostos aparecem na ficha.`}
+  $('cbGrade').innerHTML=itens.map(x=>`<button class="cbop" data-cbk="${x.k}" aria-pressed="${x.on}">${fotoHTML(x.c,'fg')}<span>${x.on?'✔ ':''}${esc(x.n)}</span></button>`).join('')}
+$('cbRosto').innerHTML=opts(ROSTOS);$('cbCabelo').innerHTML=opts(CABELOS);
+$('cbAbrir').onclick=()=>{const c=byId(sel);if(c&&c.tipo==='pessoa'){cbR=ROSTO[c.rosto]?c.rosto:'oval';cbH=c.cabelo;const g=$('cform').dataset.g;cbC=g==='barba'?'barba':g==='rosto'?'nariz':'cabelo'}cbM='rosto';renderCb();$('cb').showModal()};
+$('cbModo').onclick=e=>{const b=e.target.closest('[data-cbm]');if(!b)return;cbM=b.dataset.cbm;renderCb()};
+$('cbCampos').onclick=e=>{const b=e.target.closest('[data-cbc]');if(!b)return;cbC=b.dataset.cbc;renderCb()};
+$('cbRosto').onchange=e=>{cbR=e.target.value;renderCb()};$('cbCabelo').onchange=e=>{cbH=e.target.value;renderCb()};
+$('cbGrade').onclick=e=>{const b=e.target.closest('[data-cbk]');if(!b)return;const on=b.getAttribute('aria-pressed')!=='true',k=b.dataset.cbk;
+  if(cbM==='rosto')setCombina(cbR,cbC,k,on);else setCombina(k,'cabelo',cbH,on);save();renderCb()};
+const cbTodos=on=>{if(cbM==='rosto'){S.combina=S.combina||{};S.combina[cbR]=S.combina[cbR]||{};S.combina[cbR][cbC]=on?FILTRA[cbC].map(x=>x[0]):[]}else ROSTOS.forEach(([k])=>setCombina(k,'cabelo',cbH,on));save();renderCb()};
+$('cbTodos').onclick=()=>cbTodos(true);$('cbNenhum').onclick=()=>cbTodos(false);
+$('cbPadrao').onclick=()=>{if(S.combina&&S.combina[cbR]){delete S.combina[cbR][cbC];if(!Object.keys(S.combina[cbR]).length)delete S.combina[cbR]}save();renderCb()};
+$('cbFechar').onclick=()=>$('cb').close();
+$('cb').addEventListener('close',()=>{const c=byId(sel);if(c)renderForm()});
 if(location.hostname==='localhost')window.__fz={get ROSTO(){return ROSTO},mkChar,fotoGerar,SKINS,FOTO};
 function setVisual(v){VISUAL=v==='desenho'?'desenho':'liso';S.visual2=VISUAL;delete S.visual;$('visualSel').value=VISUAL;Object.keys(CH).forEach(dropCh);setSig='';document.body.dataset.visual=VISUAL;
   const d=VISUAL==='desenho';hemiL.intensity=d?.5:.72;sun.intensity=d?.62:.95;fillL.intensity=d?.16:.35}
