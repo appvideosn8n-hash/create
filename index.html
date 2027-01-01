@@ -85,6 +85,8 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
 .cbdlg{width:min(760px,96vw)}.cbdlg h3{margin:0 0 8px}
 .cbgrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;max-height:46vh;overflow:auto;padding:4px}
 .cbop{display:grid;justify-items:center;gap:4px;height:auto;min-height:0;padding:6px 4px 8px;border-radius:14px;font-size:12.5px;line-height:1.15;background:var(--deep);opacity:.55}
+.gerabox{background:var(--deep);border-radius:14px;padding:10px 12px;margin:10px 0;display:grid;gap:6px}.gerabox h4{margin:0;font-size:15px}.gerabox p{margin:0}
+.gerabox .row span{align-self:center;font-size:13px;opacity:.85;min-width:62px}
 .cbop[aria-pressed=true]{opacity:1;background:#27a35a55;outline:2px solid #4fd08a}
 .cbpassos{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px}.cbpassos button{flex:0 0 auto;height:auto;min-height:34px;padding:4px 10px;font-size:12.5px;border-radius:999px;background:var(--deep)}
 .cbpassos button[aria-current=step]{background:#ffd23f;color:#1a1a1a;font-weight:700}.cbpassos button.feito{outline:1px solid #4fd08a}
@@ -252,6 +254,12 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
       <div class="chips" id="charChips"></div>
       <div class="row"><button id="addChar">+ Novo personagem</button><button id="dupChar">Duplicar</button><button id="salvaModelo">⭐ Salvar como modelo</button><button id="delChar" class="ghost">Remover</button><button id="delVarios" class="ghost">🗑️ Apagar vários</button></div>
       <div id="delBar" class="delbar" hidden><p>Toque nas fotos para marcar quem vai ser apagado.</p><div class="row"><button id="delAntigas" class="ghost" hidden></button><button id="delOk">Apagar marcados</button><button id="delCancel" class="ghost">Cancelar</button></div></div>
+      <div class="gerabox" id="geraBox"><h4>✨ Criar personagens com as minhas combinações</h4>
+        <p class="dica">Cada personagem ganha um formato de rosto e, para ele, só o cabelo, a barba, os olhos, o nariz, a boca e os acessórios que você marcou que combinam.</p>
+        <div class="row" id="geraQuem"><span>Quem:</span><button data-gq="mix">Metade de cada</button><button data-gq="h">Só homens</button><button data-gq="m">Só mulheres</button></div>
+        <div class="row" id="geraQtd"><span>Quantos:</span><button data-gn="3">3</button><button data-gn="6">6</button><button data-gn="9">9 (um de cada rosto)</button><button data-gn="18">18</button></div>
+        <div class="row"><button id="geraOk" class="pri">✨ Criar personagens</button><button id="geraDesfaz" class="ghost" hidden></button></div>
+        <p id="geraMsg" class="hstat" role="status" aria-live="polite"></p></div>
       <details class="gal"><summary>⭐ Modelos de personagem <small>(toque em um para ver as opções)</small></summary>
         <div class="row" id="pgTabs"><button data-pg="h">Homens</button><button data-pg="m">Mulheres</button></div>
         <div id="prontos" class="prontos"></div>
@@ -978,7 +986,7 @@ let delSel=null,delT=0;
 function renderDel(){const on=!!delSel;$('delBar').hidden=!on;$('delVarios').hidden=on;$('charChips').classList.toggle('apagando',on);if(!on)return;
   const n=delSel.size,ant=S.chars.filter(c=>ANTIGAS.includes(c.nome.replace(/ \d+$/,'')));$('delAntigas').hidden=!ant.length;$('delAntigas').textContent='Marcar as mulheres antigas ('+ant.length+')';
   const todos=n>=S.chars.length;$('delOk').disabled=!n||todos;$('delOk').textContent=todos?'Deixe pelo menos um':Date.now()-delT<3000?'Toque de novo para apagar '+n:'Apagar marcados ('+n+')'}
-function renderCharChips(){$('charChips').innerHTML=S.chars.map(c=>`<button class="cfoto${delSel&&delSel.has(c.id)?' marcado':''}" data-sel="${c.id}" aria-pressed="${c.id===sel}">${fotoHTML(c)}<span>${c.editModelo?'✏️ ':''}${esc(c.nome)}</span></button>`).join('');$('delChar').disabled=S.chars.length<2;$('delVarios').disabled=S.chars.length<2;$('addChar').disabled=S.chars.length>=CHAR_MAX;renderDel();renderProntos()}
+function renderCharChips(){try{renderGera()}catch(e){}$('charChips').innerHTML=S.chars.map(c=>`<button class="cfoto${delSel&&delSel.has(c.id)?' marcado':''}" data-sel="${c.id}" aria-pressed="${c.id===sel}">${fotoHTML(c)}<span>${c.editModelo?'✏️ ':''}${esc(c.nome)}</span></button>`).join('');$('delChar').disabled=S.chars.length<2;$('delVarios').disabled=S.chars.length<2;$('addChar').disabled=S.chars.length>=CHAR_MAX;renderDel();renderProntos()}
 /* ---------- o que combina com cada formato de rosto ----------
    Regras de visagismo: rosto redondo pede volume em cima e linhas que alongam; comprido pede franja e volume dos lados;
    quadrado pede ondas e pontas suaves; coração/triângulo invertido pede volume embaixo; triângulo (pera) pede volume em cima. */
@@ -1092,6 +1100,44 @@ function salvarModelo(c){const m=modeloDoChar(c),old=c.editModelo&&c.editModelo!
   prontoG=m.g;modSel=m.mid;if(c.editModelo)tirarChar(c.id);renderAll();save();document.querySelector('.gal').open=true;
   $('prontoMsg').textContent=`⭐ Modelo “${m.nome}” salvo em ${m.g==='m'?'Mulheres':'Homens'}.`;$('prontos').scrollIntoView({behavior:'smooth',block:'center'})}
 $('modNovo').onclick=()=>{if(S.chars.length>=CHAR_MAX)return;const c=mkChar({nome:prontoG==='m'?'Nova mulher':'Novo homem',traco:prontoG==='m'?'fem':'masc',cabelo:prontoG==='m'?'longo':'curto',editModelo:'novo'});S.chars.push(c);sel=c.id;renderAll();save();abrirFicha()};
+/* ---------- gerador: cria personagens usando as combinações escolhidas para cada rosto ---------- */
+let geraQ='mix',geraN=9,geraUlt=[];
+const NOMES_H=['Joaquim','Benedito','Sebastião','Raimundo','Geraldo','Severino','Manoel','Jorge','Roberto','Ricardo','Sérgio','Fernando','Eduardo','André','Tiago','Bruno','Diego','Felipe','Gustavo','Daniel','Vítor','Márcio','Otávio','Renato'];
+const NOMES_M=['Maria','Ana','Júlia','Mariana','Fernanda','Patrícia','Camila','Juliana','Vanessa','Cristina','Sandra','Lúcia','Rita','Teresa','Rosa','Paula','Débora','Natália','Isabela','Letícia','Vera','Sônia','Marta','Priscila'];
+const GCOR_CAB=['#141010','#2a1a10','#3b2416','#5a3520','#6b3a1e','#a0401e','#b5522a','#e0c070','#d9b25a','#6e5c4c'];
+const GCOR_ROUPA=['#e2302f','#3c7ce0','#27a35a','#f2c230','#e8459a','#6a4c93','#f39a2f','#2fb6c4','#8fd0f5','#d9c9a3','#ffffff','#4a4f5a','#c98bd6','#1d2340'];
+const GCOR_CALCA=['#2d3047','#3c5a8a','#3a3a3a','#1d2340','#5a4a3a','#f4f4f4'];
+const sorte=a=>a[Math.floor(Math.random()*a.length)],chance=p=>Math.random()<p;
+function embaralha(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+// escolhe dentro do que combina; "quero" dá preferência, "nenhum" entra com a chance pedida
+function escolhe(r,k,quero,nada,pNada){const L=listaCombina(r,k);if(!L.length)return FILTRA[k][0][0];
+  if(nada&&L.includes(nada)&&chance(pNada))return nada;const bom=L.filter(v=>v!==nada&&(!quero||quero(v)));return bom.length?sorte(bom):L.includes(nada)?nada:sorte(L)}
+function geraUm(g,r,usados){const fem=g==='m',pool=(fem?NOMES_M:NOMES_H).filter(n=>!usados.has(n));const nome=pool.length?sorte(pool):sorte(fem?NOMES_M:NOMES_H);usados.add(nome);
+  const H=k=>HAIRS[k]||{},cabFem=k=>['chanel','medio','longo','preso'].includes(H(k).len)||['cacheado','black'].includes(k),cabMasc=k=>H(k).len==='curto'||k==='careca';
+  const c={nome:nomeLivre(nome),traco:fem?'fem':'masc',rosto:r,pele:sorte(SKINS),
+    cabelo:escolhe(r,'cabelo',fem?cabFem:cabMasc),cabeloCor:fem||chance(.9)?sorte(GCOR_CAB):'#f1f1f1',
+    barba:fem?'nenhuma':escolhe(r,'barba',null,'nenhuma',.45),bigode:fem?'nenhum':escolhe(r,'bigode',null,'nenhum',.6),
+    olhar:escolhe(r,'olhar',v=>v!=='vesgo','centro',.65),olhoCor:escolhe(r,'olhoCor'),
+    nariz:escolhe(r,'nariz',fem?v=>!['grande','largo','aquilino'].includes(v):null),boca:escolhe(r,'boca',fem?null:v=>!['batom','rosada','biquinho'].includes(v)),
+    chapeu:escolhe(r,'chapeu',v=>v!=='coroa'&&v!=='cartola','nenhum',.75),oculos:escolhe(r,'oculos',null,'nenhum',.75),
+    brinco:fem?escolhe(r,'brinco',null,'nenhum',.2):escolhe(r,'brinco',null,'nenhum',.95),
+    roupa:sorte(fem?['vestido','regata','camiseta','camisa','moletom']:['terno','camisa','camiseta','regata','moletom']),roupaCor:sorte(GCOR_ROUPA),calcaCor:sorte(GCOR_CALCA),chapeuCor:sorte(GCOR_ROUPA),
+    voz:sorte(fem?['airy','glassy','rounded']:['buttery','rounded','airy']),ritmo:+(0.9+Math.random()*.25).toFixed(2),corpo:sorte(['normal','normal','magro','gordinho']),
+    alt:+((fem?.9:.95)+Math.random()*.13).toFixed(2)};
+  if(fem)c.cabeca=1.38;if(c.cabelo==='careca'&&!fem)c.cabeloCor=sorte(GCOR_CAB);return mkChar(Object.assign({},P0,c))}
+function renderGera(){document.querySelectorAll('[data-gq]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.gq===geraQ));document.querySelectorAll('[data-gn]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.gn===geraN));
+  const vivos=geraUlt.filter(id=>byId(id));$('geraDesfaz').hidden=!vivos.length;$('geraDesfaz').textContent='↩️ Desfazer (tirar os '+vivos.length+' que acabei de criar)';
+  const sobra=CHAR_MAX-S.chars.length;$('geraOk').disabled=sobra<=0;$('geraOk').textContent=sobra<=0?'Você já tem '+CHAR_MAX+' personagens':'✨ Criar '+Math.min(geraN,sobra)+' personagens'}
+$('geraQuem').onclick=e=>{const b=e.target.closest('[data-gq]');if(b){geraQ=b.dataset.gq;renderGera()}};
+$('geraQtd').onclick=e=>{const b=e.target.closest('[data-gn]');if(b){geraN=+b.dataset.gn;renderGera()}};
+$('geraOk').onclick=()=>{const n=Math.min(geraN,CHAR_MAX-S.chars.length);if(n<=0)return;let rostos=[];while(rostos.length<n)rostos=rostos.concat(embaralha(ROSTOS.map(x=>x[0])));
+  const usados=new Set(S.chars.map(c=>c.nome.replace(/ \d+$/,''))),novos=[];
+  for(let i=0;i<n;i++){const g=geraQ==='mix'?(i%2?'m':'h'):geraQ;novos.push(geraUm(g,rostos[i],usados))}
+  S.chars.push(...novos);geraUlt=novos.map(c=>c.id);sel=novos[0].id;renderAll();save();
+  $('geraMsg').textContent='Criei '+n+': '+novos.map(c=>c.nome+' ('+ROSTO[c.rosto].n.toLowerCase()+')').join(', ')+'. Eles estão nas fotos lá em cima; toque em um para ver ou mudar.';
+  $('charChips').scrollIntoView({behavior:'smooth',block:'start'})};
+$('geraDesfaz').onclick=()=>{const vivos=geraUlt.filter(id=>byId(id));if(vivos.length>=S.chars.length)vivos.pop();vivos.forEach(tirarChar);geraUlt=[];renderAll();save();$('geraMsg').textContent='Pronto, tirei os que eu tinha acabado de criar.'};
+renderGera();
 $('modRestaura').onclick=()=>{const tem=new Set(modelos().map(m=>m.mid));SUGESTOES().forEach(m=>{if(!tem.has(m.mid))S.modelos.push(m)});renderProntos();save();$('prontoMsg').textContent='As sugestões apagadas voltaram.'};
 $('modAcoes').addEventListener('click',e=>{const b=e.target.closest('[data-ma]');if(!b)return;const m=modById(modSel);if(!m)return;const a=b.dataset.ma;
   if(a==='del'){if(Date.now()-modDelT>3000){modDelT=Date.now();renderProntos();setTimeout(renderProntos,3100);return}
