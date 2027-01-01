@@ -343,14 +343,18 @@ const NARIZ={normal:{n:'Normal',H:.42,bw:.055,tw:.1,wing:.07,td:.05,kd:.19},pequ
   pontudo:{n:'Pontudo',H:.46,bw:.045,tw:.065,wing:.05,td:.05,kd:.33,droop:.02},bolinha:{n:'Bolinha (redondo)',H:.34,bw:.05,tw:.13,wing:.06,td:.04,kd:.2,bulb:.09},
   comprido:{n:'Comprido caído',H:.5,bw:.05,tw:.1,wing:.07,td:.06,kd:.26,bulb:.03,droop:.1}};
 // formatos de rosto: jaw afina o maxilar, tri alarga em cima (+) ou embaixo (-), dia afina testa e queixo, sq deixa quadrado, top alarga a testa, chin faz queixo fino, sy alonga a parte de baixo
-const ROSTO={redondo:{n:'Redondo',jaw:.15},oval:{n:'Oval',jaw:.3,sy:1.15,dia:.06},retangular:{n:'Retangular (comprido)',jaw:.04,sq:.15,sy:1.3},quadrado:{n:'Quadrado',jaw:-.03,sq:.24},
-  trinv:{n:'Triângulo invertido',jaw:.46,tri:.15,chin:.14},coracao:{n:'Coração',jaw:.5,top:.17,chin:.28,sy:1.06},diamante:{n:'Diamante (losango)',jaw:.3,dia:.3,sy:1.12,chin:.1},
-  triangulo:{n:'Triângulo (pera)',jaw:-.05,tri:-.22},alongado:{n:'Alongado (oval comprido)',jaw:.25,sy:1.36,dia:.04}};
+const ROSTO={redondo:{n:'Redondo',jaw:.1},oval:{n:'Oval',jaw:.26,sy:1.1,dia:.04},retangular:{n:'Retangular (comprido)',jaw:.05,sq:.12,sy:1.2},quadrado:{n:'Quadrado',jaw:0,sq:.2,sy:1.02},
+  trinv:{n:'Triângulo invertido',jaw:.3,tri:.07,sy:1.08,chin:.04},coracao:{n:'Coração',jaw:.34,top:.09,sy:1.08,chin:.05},diamante:{n:'Diamante (losango)',jaw:.24,dia:.16,sy:1.1,chin:.03},
+  triangulo:{n:'Triângulo (pera)',jaw:-.04,tri:-.14},alongado:{n:'Alongado (oval comprido)',jaw:.2,sy:1.26,dia:.03}};
 const ROSTOS=Object.entries(ROSTO).map(([k,v])=>[k,v.n]);
 function faceWarp(F){F=F||ROSTO.redondo;const sy=F.sy||1;return(x,y,z)=>{const k=Math.min(1,Math.max(0,-y));
-  const f=1-(F.jaw||0)*k*k+(F.tri||0)*y-(F.dia||0)*y*y+(F.sq||0)*y*y+(F.top||0)*Math.max(0,y);
+  const f=1-(F.jaw||0)*k*k+(F.tri||0)*y-(F.dia||0)*y*y*(y>0?.45:1)+(F.sq||0)*y*y+(F.top||0)*Math.max(0,y);
   x*=f;z*=1-.05*k*k;if(y>.5)z*=1-.05*(y-.5);
-  if(F.sq&&y<-.75){const a=Math.max(y,-1.05)+.75;y-=a*F.sq*2}if(F.chin&&y<0)y-=F.chin*k*k*k*Math.max(0,1-Math.abs(x)*2.2);if(y<0)y*=sy;return[x,y,z]}}
+  if(F.sq&&y<-.75){const a=Math.max(y,-1.05)+.75;y-=a*F.sq*2}if(F.chin&&y<0)y-=F.chin*k*k*k*Math.exp(-(x*x)/.35);if(y<0)y*=sy;return[x,y,z]}}
+/* profundidade da pele do rosto num ponto (x,y) da frente, já com o formato aplicado: para encaixar olhos, bochechas e boca */
+function faceZ(F,X,Y){F=F||ROSTO.redondo;const sy=F.sy||1;const y0=Y<0?Y/sy:Y,k=Math.min(1,Math.max(0,-y0));
+  const f=1-(F.jaw||0)*k*k+(F.tri||0)*y0-(F.dia||0)*y0*y0*(y0>0?.45:1)+(F.sq||0)*y0*y0+(F.top||0)*Math.max(0,y0),x0=X/f;
+  return Math.sqrt(Math.max(.02,1-x0*x0-y0*y0))*(1-.05*k*k)}
 const faceF=c=>ROSTO[c.rosto]||ROSTO.redondo,mouthY=F=>1+((F.sy||1)-1)*.75;
 function warpGeo(geo,W){const p=geo.attributes.position;for(let i=0;i<p.count;i++){const[x,y,z]=W(p.getX(i),p.getY(i),p.getZ(i));p.setXYZ(i,x,y,z)}geo.computeVertexNormals();return geo}
 const NARIZES=Object.entries(NARIZ).map(([k,v])=>[k,v.n]);
@@ -627,7 +631,7 @@ function crowdAnim(t,dt){
 function frontY(fr,x){switch(fr){case 'reta':return .45;case 'lateral':return .34+.42*sstep(-.6,.6,x);case 'desfiada':return .44+.13*Math.abs(Math.sin(x*16));case 'partida':return .44+.24*Math.exp(-x*x/.02);default:return .56}}
 function buildHair(head,c,R,hair,hat,hm){
   const H=HAIRS[c.cabelo]||HAIRS.curto;
-  if(c.cabelo==='careca'){hm(shell((x,y,z,a)=>{if(a<.95)return null;if(y>.18+.06*n3(x*5,1,z*5)||y<-.42)return null;return .07+.04*n3(x*5,y*5,z*5)},null));return}
+  if(c.cabelo==='careca'){hm(shell((x,y,z,a)=>{if(a<1.15)return null;if(y>.2+.05*n3(x*5,1,z*5)||y<-.4)return null;const orelha=Math.exp(-((a-1.57)**2)/.09);if(y<.12*orelha-.4*(1-orelha)&&orelha>.35)return null;return .035+.025*n3(x*5,y*5,z*5)},null));return}
   const len=H.len||'curto',fr=H.fr,tex=H.tex||'liso';
   const sd={curto:.12,preso:.15,chanel:-.78,medio:-.15,longo:-.15}[len],bk={curto:-.42,preso:-.45,chanel:-.88,medio:-.45,longo:-.4}[len];
   let th=H.th||(len==='preso'?.055:.07),bump=H.bump||.025,bf=4;
@@ -731,7 +735,7 @@ function buildPessoa(c){
   // formato do rosto escolhido (o redondo é a base)
   add(head,warpGeo(new T.SphereGeometry(1,44,32),FW),sk).scale.set(R,R*1.08,R);
   // orelhas com a parte de dentro
-  [-1,1].forEach(sd=>{const ex=FW(1,-.02,0)[0];const e=add(head,ICO(R*.2,1),sk,sd*R*.97*ex,-R*.02,-R*.05);e.scale.set(.45,1,.75);add(head,ICO(R*.1,1),M(shadeHex(c.pele,.82)),sd*R*1.03*ex,-R*.02,-R*.03,false).scale.set(.4,1,.7)});
+  [-1,1].forEach(sd=>{const ex=FW(1,-.02,0)[0],eg=new T.Group();eg.position.set(sd*R*.98*ex,-R*.02,-R*.04);eg.rotation.y=sd*.35;head.add(eg);const e=add(eg,ICO(R*.22,2),sk,sd*R*.06,0,0);e.scale.set(.42,1,.72);add(eg,ICO(R*.12,1),M(shadeHex(c.pele,.8)),sd*R*.13,-R*.01,R*.02,false).scale.set(.35,1,.62)});
   // nariz esculpido, do modelo escolhido, com narinas por baixo
   {const P=NARIZ[c.nariz]||NARIZ.normal,nose=new T.Group();nose.position.set(0,R*(.1-P.H/2),R*.9);head.add(nose);const nm=add(nose,noseGeo(P),M(mixHex(c.pele,'#d06a5a',.07)),0,0,0);nm.scale.setScalar(R);
     const nsd=M(shadeHex(c.pele,.45)),nz=P.nz||1,by=-P.H/2+((P.up||0)-(P.droop||0))*.5;[-1,1].forEach(sd=>{const n=add(nose,ICO(R*.042*nz,1),nsd,sd*R*P.tw*.85,R*(by+.03),R*P.kd*.62,false);n.scale.set(1.2,.45,1.3);n.rotation.x=-(P.show||.45)})}
@@ -757,7 +761,7 @@ function buildPessoa(c){
     if(c.brinco==='bolinha')add(head,ICO(R*.065,1),ouro,x,y,R*.02,false);
     else if(c.brinco==='argola'){const t=add(head,new T.TorusGeometry(R*.13,R*.022,6,18),ouro,x,y-R*.1,R*.0,false);t.rotation.y=Math.PI/2}
     else{add(head,ICO(R*.04,1),ouro,x,y,R*.02,false);add(head,CYL(R*.012,R*.012,R*.16,4),ouro,x,y-R*.1,R*.02,false);add(head,ICO(R*.07,1),M(c.roupaCor),x,y-R*.22,R*.02,false)}})}
-  const cheeks=[-1,1].map(sd=>{const k=add(head,ICO(R*.13,1),M('#ff7a8a'),sd*R*.58*FW(1,-.17,0)[0],-R*.18,R*.93,false);k.scale.z=.3;return k});
+  const cheeks=[-1,1].map(sd=>{const cx=.5*FW(1,-.17,0)[0],k=add(head,ICO(R*.12,1),M('#ff7a8a'),sd*R*cx,-R*.18,R*(faceZ(FF,cx,-.18)+.01),false);k.scale.z=.3;return k});
   const hm=g=>{const m=add(head,warpGeo(g,FW),hair);m.scale.set(R,R*1.08,R);return m};
   // barba cheia: começa na costeleta, desce pela bochecha deixando o rosto livre, tem volume e cai no queixo
   // barba e bigode: cada um escolhido à parte
@@ -1466,6 +1470,7 @@ $('nv-lista').addEventListener('click',e=>{const a=e.target.closest('[data-abrir
   nvApagarArm='';sb.from('fuzue_projetos').delete().eq('id',x.dataset.apagar).then(({error})=>{if(error){nvMsg('Não apagou: '+error.message,true);return}if(nvProj&&nvProj.id===x.dataset.apagar){nvProj=null;localStorage.removeItem('fuzue3d-proj');nvRender()}nvMsg('Projeto apagado da nuvem.');nvLista()})});
 nvIniciar();
 window.claude?.hot?.snapshot?.(()=>S);
+if(location.hostname==='localhost')window.__fz={get ROSTO(){return ROSTO},mkChar,fotoGerar,SKINS,FOTO};
 function setVisual(v){VISUAL=v==='desenho'?'desenho':'liso';S.visual2=VISUAL;delete S.visual;$('visualSel').value=VISUAL;Object.keys(CH).forEach(dropCh);setSig='';document.body.dataset.visual=VISUAL;
   const d=VISUAL==='desenho';hemiL.intensity=d?.5:.72;sun.intensity=d?.62:.95;fillL.intensity=d?.16:.35}
 $('visualSel').addEventListener('change',e=>{e.stopPropagation();setVisual(e.target.value);renderAll();save()});
