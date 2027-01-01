@@ -65,9 +65,12 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
 .cens{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
 .cens button{min-height:64px;padding:8px;display:grid;align-content:end;text-align:left;font-size:15px;color:#fff;text-shadow:0 2px 0 #0008;border:3px solid transparent}
 .cens button[aria-pressed=true]{border-color:var(--sun)}
+.subtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0 12px}.subtabs button{height:auto;min-height:48px;padding:6px 4px;font-size:14px;line-height:1.15;background:var(--deep);color:var(--mut);border:2px solid transparent}.subtabs button[aria-pressed=true]{background:var(--sun);color:#1a1440;border-color:var(--sun)}
+@media (max-width:420px){.subtabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.quem .opts label{display:grid;gap:2px;font-size:14px;color:var(--mut)}
 .quem{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;background:var(--deep);border-radius:14px;padding:8px 12px;margin-bottom:8px}
 .quem .check{min-height:36px}
-.quem .opts{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.quem .opts{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:center}
 .quem .opts[hidden]{display:none}
 .quem .opts .check{font-size:14px;color:var(--mut)}
 .lines{display:grid;gap:10px;margin-top:12px}
@@ -160,31 +163,38 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
       <div class="chips" id="cenaChips"></div>
       <div class="row"><button id="addCena">+ Nova cena</button><button id="dupCena">Duplicar</button><button id="delCena" class="ghost">Excluir cena</button></div>
       <label>Nome da cena<input id="c-nome" maxlength="30"></label>
-      <h2>Cenário</h2>
-      <div class="cens" id="cens"></div>
-      <h2>Elementos do cenário</h2>
-      <p class="sub">Toque em um elemento para colocar na cena. Depois arraste ele no palco ou ajuste abaixo.</p>
-      <label>Mostrar<select id="el-cat"></select></label>
-      <div id="el-lib" class="ellib"></div>
-      <h3 class="sec">Nesta cena <small id="el-n"></small></h3>
-      <p id="el-vazio" class="dica">Só o cenário básico. Adicione elementos acima.</p>
-      <div id="el-cena" class="elcena"></div>
-      <div class="form" style="margin-top:12px">
-        <label>Cor do fundo<input type="color" id="c-cor1"></label>
-        <label>Cor do chão<input type="color" id="c-cor2"></label>
-        <label>Cor de destaque<input type="color" id="c-cor3"></label>
-        <label>Câmera<select id="c-cam"></select></label>
-        <label class="full">Objeto na frente<select id="c-obj"></select></label>
-        <label class="check full"><input type="checkbox" id="c-plateia"> Sons de plateia (risadas, aplausos e vaias nas falas)</label>
-      </div>
-      <h2>Letreiro</h2>
-      <div class="form">
-        <label class="full">Título<input id="c-titulo" maxlength="30" placeholder="Sem título"></label>
-        <label class="full">Faixa acima do título<input id="c-faixa" maxlength="30" placeholder="Parte 1"></label>
-      </div>
-      <h2>Quem aparece nesta cena</h2>
-      <p class="sub">Marque quem entra e ajuste o lugar. Bichos podem subir no objeto.</p>
-      <div id="quem"></div>
+      <nav class="subtabs" id="subtabs" aria-label="Partes da cena">
+        <button data-sub="cenario" aria-pressed="true">🏝️ Cenário</button><button data-sub="elementos" aria-pressed="false">🪑 Elementos</button><button data-sub="quem" aria-pressed="false">🧍 Personagens</button><button data-sub="letreiro" aria-pressed="false">🔤 Letreiro</button>
+      </nav>
+      <section class="sub-p" id="sub-cenario">
+        <div class="cens" id="cens"></div>
+        <div class="form" style="margin-top:12px">
+          <label>Cor do fundo<input type="color" id="c-cor1"></label>
+          <label>Cor do chão<input type="color" id="c-cor2"></label>
+          <label>Cor de destaque<input type="color" id="c-cor3"></label>
+          <label>Câmera<select id="c-cam"></select></label>
+          <label class="full">Objeto na frente<select id="c-obj"></select></label>
+          <label class="check full"><input type="checkbox" id="c-plateia"> Sons de plateia (risadas, aplausos e vaias nas falas)</label>
+        </div>
+      </section>
+      <section class="sub-p" id="sub-elementos" hidden>
+        <p class="sub">Toque em um elemento para colocar na cena. Depois arraste ele no palco ou ajuste abaixo.</p>
+        <label>Mostrar<select id="el-cat"></select></label>
+        <div id="el-lib" class="ellib"></div>
+        <h3 class="sec">Nesta cena <small id="el-n"></small></h3>
+        <p id="el-vazio" class="dica">Só o cenário básico. Adicione elementos acima.</p>
+        <div id="el-cena" class="elcena"></div>
+      </section>
+      <section class="sub-p" id="sub-quem" hidden>
+        <p class="sub">Marque quem entra na cena. Para mudar o lugar, arraste o personagem no palco: para os lados e para frente ou para trás. Também dá para escolher onde ele fica.</p>
+        <div id="quem"></div>
+      </section>
+      <section class="sub-p" id="sub-letreiro" hidden>
+        <div class="form">
+          <label class="full">Título<input id="c-titulo" maxlength="30" placeholder="Sem título"></label>
+          <label class="full">Faixa acima do título<input id="c-faixa" maxlength="30" placeholder="Parte 1"></label>
+        </div>
+      </section>
       <h2>No vídeo</h2>
       <label class="check"><input type="checkbox" id="o-legenda"> Legenda com a fala</label>
       <label class="check"><input type="checkbox" id="o-nomes"> Faixa com o nome de quem fala</label>
@@ -870,8 +880,13 @@ function renderCena(){const c=cenaAt();
   ['nome','cor1','cor2','cor3','obj','cam','titulo','faixa'].forEach(k=>$('c-'+k).value=c[k]??'');renderElLib();renderElCena();$('c-plateia').checked=!!c.plateia;
   $('cens').innerHTML=Object.entries(CEN).map(([k,v])=>`<button data-cen="${k}" aria-pressed="${c.cen===k}" style="background:linear-gradient(180deg,${v.c[0]} 55%,${v.c[1]} 55%)">${esc(v.nome)}</button>`).join('');
   renderQuem();$('o-legenda').checked=S.legenda;$('o-nomes').checked=S.nomes}
+const PTOPO={mesa:.815,cadeira:.49,sofa:.54,poltrona:.54,cama:.66,tv:.5,fogao:.93,pia:.94,carteira:.745,banco:.49,caixasom:1.5,supino:.56,isopor:.52,mesapc:.79,bebedouro:1.5,arquivo:1.3,geladeira:2.2,estante:2,castelo:.3,cadeirapraia:.3,toalha:.02,tapete:.03,esteira:.2,carro:1.38};
+function ondeOpts(c,p){const temObj=c.obj!=='nenhum'&&c.obj!=='pedestal',topo=PTOP[c.obj]>0;const o=[['chao','No chão']];
+  if(c.obj!=='nenhum'){o.push(['atras','Atrás do objeto da frente'],['frente','Na frente do objeto da frente']);if(topo)o.push(['sobre','Em cima do objeto da frente'])}
+  (c.itens||[]).forEach(it=>{if(PTOPO[it.t]!=null)o.push(['el:'+it.id,'Em cima: '+ELEM[it.t].n])});
+  const v=p?(p.sobreEl?'el:'+p.sobreEl:p.sobre?'sobre':p.lugar||'chao'):'chao';return o.map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${esc(n)}</option>`).join('')}
 function renderQuem(){const c=cenaAt();$('quem').innerHTML=S.chars.map(ch=>{const p=c.elenco[ch.id];return`<div class="quem" data-q="${ch.id}"><label class="check"><input type="checkbox" data-k="on"${p?' checked':''}> ${esc(ch.nome)}</label><span></span>
-  <div class="opts"${p?'':' hidden'}><label>Lugar<input type="range" data-k="x" min="-2.2" max="2.2" step="0.02" value="${p?p.x:0}"></label><label class="check"><input type="checkbox" data-k="sobre"${p&&p.sobre?' checked':''}${c.obj==='nenhum'||c.obj==='pedestal'?' disabled':''}> Em cima do objeto</label></div></div>`}).join('')}
+  <div class="opts"${p?'':' hidden'}><label>Onde fica<select data-k="onde">${ondeOpts(c,p)}</select></label><label>Esquerda ↔ direita<input type="range" data-k="x" min="-2.6" max="2.6" step="0.02" value="${p?p.x:0}"></label><label>Fundo ↔ frente<input type="range" data-k="z" min="-3" max="2.4" step="0.02" value="${p?(p.z??0):0}"></label></div></div>`}).join('')}
 function renderCharChips(){$('charChips').innerHTML=S.chars.map(c=>`<button data-sel="${c.id}" aria-pressed="${c.id===sel}"><i style="background:${esc(c.roupaCor)}"></i>${esc(c.nome)}</button>`).join('');$('delChar').disabled=S.chars.length<2;$('addChar').disabled=S.chars.length>=10}
 /* ---------- o que combina com cada formato de rosto ----------
    Regras de visagismo: rosto redondo pede volume em cima e linhas que alongam; comprido pede franja e volume dos lados;
@@ -978,6 +993,8 @@ function renderLines(){const c=cenaAt(),ids=Object.keys(c.elenco).filter(byId);
 function renderAll(){renderCenaChips();renderCena();renderCharChips();renderForm();renderLines()}
 function save(){try{localStorage.setItem('fuzue3d',JSON.stringify(S))}catch(e){}try{nvAuto()}catch(e){}}
 
+let subCena='cenario';
+function showSub(k){subCena=k;document.querySelectorAll('#subtabs [data-sub]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sub===k));document.querySelectorAll('.sub-p').forEach(p=>p.hidden=p.id!=='sub-'+k)}
 function showTab(t){tab=t;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===t));['cenas','elenco','falas','historia'].forEach(k=>$('p-'+k).hidden=k!==tab);if(tab==='falas')renderLines();if(tab==='cenas')renderCena()}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;showTab(b.dataset.tab)});
 /* ---------- Contar história: o Claude transforma o que a pessoa conta em cenas ---------- */
@@ -1064,12 +1081,17 @@ $('addCena').onclick=()=>{if(playing)return;const prev=cenaAt();const c=mkCena({
 $('dupCena').onclick=()=>{if(playing)return;const c=JSON.parse(JSON.stringify(cenaAt()));c.id=nid('s');c.nome+=' (cópia)';S.cenas.splice(S.cur+1,0,c);S.cur++;RT={};renderAll();save()};
 let delArm=0;$('delCena').onclick=()=>{if(playing||S.cenas.length<2)return;if(Date.now()-delArm>3000){delArm=Date.now();$('delCena').textContent='Toque de novo para excluir';setTimeout(()=>$('delCena').textContent='Excluir cena',3000);return}S.cenas.splice(S.cur,1);S.cur=Math.max(0,S.cur-1);RT={};$('delCena').textContent='Excluir cena';renderAll();save()};
 $('cens').addEventListener('click',e=>{const b=e.target.closest('[data-cen]');if(!b)return;const c=cenaAt(),v=CEN[b.dataset.cen];c.cen=b.dataset.cen;[c.cor1,c.cor2,c.cor3]=v.c;c.texto=v.texto;renderCena();save()});
+$('subtabs').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(b){showSub(b.dataset.sub);if(b.dataset.sub==='quem')renderQuem()}});
 $('p-cenas').addEventListener('input',e=>{const id=e.target.id;const c=cenaAt();if(id.startsWith('c-')){const k=id.slice(2);c[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(k==='nome')renderCenaChips();if(k==='obj')renderQuem();save()}
   if(id==='o-legenda')S.legenda=e.target.checked;if(id==='o-nomes')S.nomes=e.target.checked;
   const q=e.target.closest('[data-q]');if(q){const cid=q.dataset.q,k=e.target.dataset.k;
     if(k==='on'){if(e.target.checked){const used=Object.values(c.elenco).map(p=>p.x);let x=0;for(const cand of[0,-.8,.8,-1.5,1.5,-.4,.4])if(!used.some(u=>Math.abs(u-cand)<.3)){x=cand;break}c.elenco[cid]={x,sobre:false}}else{delete c.elenco[cid];c.falas=c.falas.filter(l=>l.c!==cid)}delete RT[cid];renderQuem()}
     else if(k==='x'){c.elenco[cid].x=+e.target.value;if(RT[cid])RT[cid].x=+e.target.value}
-    else if(k==='sobre')c.elenco[cid].sobre=e.target.checked}
+    else if(k==='z'){const p=c.elenco[cid];p.z=+e.target.value;if(!p.sobre&&!p.sobreEl)p.lugar=p.z>=1.4&&c.obj!=='nenhum'?'frente':'chao'}
+    else if(k==='onde'){const p=c.elenco[cid],v=e.target.value;p.sobre=false;delete p.sobreEl;p.lugar='chao';
+      if(v==='sobre'){p.sobre=true;p.z=.95}else if(v==='frente'){p.lugar='frente';p.z=1.75}else if(v==='atras'){p.z=-.2}
+      else if(v.startsWith('el:')){const it=(c.itens||[]).find(x=>x.id===v.slice(3));if(it){p.sobreEl=it.id;p.x=it.x||0;p.z=it.z??ELEM[it.t].z}}
+      renderQuem()}}
   if(id.startsWith('o-')||q)save()});
 /* ---------- painel de elementos da cena ---------- */
 const EL_MAX=30,ELX=[-1.1,1.1,-.5,.5,0,-1.5,1.5,-.8,.8];
@@ -1127,7 +1149,7 @@ $('addLine').onclick=()=>{const c=cenaAt(),ids=Object.keys(c.elenco).filter(byId
 const ray=new T.Raycaster(),ndc=new T.Vector2(),hit=new T.Vector3();let drag=null;
 function toNdc(e){const b=cv.getBoundingClientRect();ndc.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height)*2+1)}
 cv.addEventListener('pointerdown',e=>{if(playing)return;toNdc(e);ray.setFromCamera(ndc,cam);const roots=Object.values(CH).map(x=>x.ch.root).filter(r=>r.visible);const hs=ray.intersectObjects(roots,true);if(!hs.length){elPick(e);return}let o=hs[0].object;while(o&&!o.userData.cid)o=o.parent;if(!o){elPick(e);return}
-  drag={id:o.userData.cid,z:o.position.z};sel=drag.id;if(tab!=='elenco')showTab('elenco');renderCharChips();renderForm();document.querySelector('aside').scrollIntoView({block:'nearest'});cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
+  {const p0=cenaAt().elenco[o.userData.cid]||{};drag={id:o.userData.cid,z:o.position.z,y:o.position.y,sy:e.clientY,z0:p0.z!=null?p0.z:o.position.z,h:cv.getBoundingClientRect().height}};sel=drag.id;if(tab==='cenas'){showSub('quem');renderQuem()}else{if(tab!=='elenco')showTab('elenco');renderCharChips();renderForm();document.querySelector('aside').scrollIntoView({block:'nearest'})}cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
 function elPick(e){if(!setG)return;const hs=ray.intersectObjects(setG.children.filter(g=>g.userData.item),true);if(!hs.length)return;let o=hs[0].object;while(o&&!o.userData.item)o=o.parent;if(!o)return;
   const it=(cenaAt().itens||[]).find(x=>x.id===o.userData.item);if(!it)return;const par=ELEM[it.t].cat==='parede';
   const pl=par?new T.Plane(new T.Vector3(0,0,1),-o.position.z):new T.Plane(new T.Vector3(0,1,0),0);const h0=new T.Vector3();if(!ray.ray.intersectPlane(pl,h0))return;
@@ -1136,7 +1158,9 @@ let elDrag=null;
 cv.addEventListener('pointermove',e=>{if(!elDrag)return;toNdc(e);ray.setFromCamera(ndc,cam);const h=new T.Vector3();if(!ray.ray.intersectPlane(elDrag.pl,h))return;const it=elDrag.it;
   it.x=Math.max(-3,Math.min(3,+(h.x+elDrag.dx).toFixed(2)));if(elDrag.par)it.y=Math.max(.3,Math.min(4.6,+(h.y+elDrag.dy).toFixed(2)));else it.z=Math.max(-4.5,Math.min(1.2,+(h.z+elDrag.dy).toFixed(2)))});
 cv.addEventListener('pointerup',()=>{if(elDrag){elDrag=null;cv.style.cursor='grab';renderElCena();save()}});
-cv.addEventListener('pointermove',e=>{if(!drag)return;toNdc(e);ray.setFromCamera(ndc,cam);if(ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1),-drag.z),hit)){const x=Math.max(-2.2,Math.min(2.2,hit.x));const p=cenaAt().elenco[drag.id];if(p){p.x=x;if(RT[drag.id])RT[drag.id].x=x}}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;toNdc(e);ray.setFromCamera(ndc,cam);const p=cenaAt().elenco[drag.id];if(!p)return;const solto=!p.sobre&&!p.sobreEl;
+  if(ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1),-drag.z),hit)){const x=Math.max(-2.6,Math.min(2.6,hit.x));p.x=x;if(RT[drag.id])RT[drag.id].x=x}
+  if(solto){p.z=Math.max(-3,Math.min(2.4,+(drag.z0+(e.clientY-drag.sy)/drag.h*7).toFixed(2)));p.lugar=p.z>=1.4&&cenaAt().obj!=='nenhum'?'frente':'chao'}});
 const endDrag=()=>{if(drag){drag=null;cv.style.cursor='grab';renderQuem();save()}};cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
 
 /* ---------- som da plateia ---------- */
@@ -1256,7 +1280,9 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/
     r.at+=dt;r.bt-=dt;if(r.bt<0){r.blink=.12;r.bt=2+Math.random()*3.5}if(r.blink>0)r.blink-=dt;
     const goal=r.talk?.25+.75*Math.abs(Math.sin(t*13+r.seed)*Math.sin(t*7.7)):0;r.mouth+=(goal-r.mouth)*Math.min(1,dt*20);
     const bug=c.tipo!=='pessoa',sobre=p.sobre&&top>0;ch.root.scale.setScalar(bug?c.alt*1.2:c.alt);
-    ch.root.position.set(r.x,sobre?top:0,sobre?.95:bug?.5:0);r.legH=.8;
+    let py=sobre?top:0,pz=sobre?.95:(p.z!=null?p.z:bug?.5:0);
+    if(p.sobreEl){const it=(cena.itens||[]).find(x=>x.id===p.sobreEl);if(it&&PTOPO[it.t]!=null){py=PTOPO[it.t]*(it.esc||1);pz=it.z??ELEM[it.t].z}}
+    ch.root.position.set(r.x,py,pz);r.legH=.8;
     let yaw=0;const others=ids.filter(o=>o!==id);
     if(r.walking)yaw=r.wdir*1.3;
     else if(spk&&spk!==r)yaw=Math.sign(spk.x-r.x)*.45;
