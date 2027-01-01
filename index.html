@@ -86,6 +86,12 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
 .cbgrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;max-height:46vh;overflow:auto;padding:4px}
 .cbop{display:grid;justify-items:center;gap:4px;height:auto;min-height:0;padding:6px 4px 8px;border-radius:14px;font-size:12.5px;line-height:1.15;background:var(--deep);opacity:.55}
 .cbop[aria-pressed=true]{opacity:1;background:#27a35a55;outline:2px solid #4fd08a}
+.cbpassos{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px}.cbpassos button{flex:0 0 auto;height:auto;min-height:34px;padding:4px 10px;font-size:12.5px;border-radius:999px;background:var(--deep)}
+.cbpassos button[aria-current=step]{background:#ffd23f;color:#1a1a1a;font-weight:700}.cbpassos button.feito{outline:1px solid #4fd08a}
+.cbpasso{font-size:13px;opacity:.8;margin:0 0 2px}.cbsec{margin:10px 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.cbsec b{margin-right:auto;font-size:15px}
+.cbsec button{height:auto;min-height:30px;padding:3px 10px;font-size:12px}.cbrosto{opacity:1}.cbrosto .tag{font-size:11px;color:#ffd23f}
+.cbres{display:grid;gap:6px;margin:6px 0}.cbres div{display:flex;justify-content:space-between;gap:8px;background:var(--deep);border-radius:10px;padding:8px 12px}
+#cbCorpo{max-height:52vh;overflow:auto}#cbCorpo .cbgrade{max-height:none;overflow:visible}
 .delbar{background:#e2302f22;border:2px solid var(--red);border-radius:14px;padding:8px 12px;margin:8px 0}.delbar p{margin:0 0 6px}
 #charChips.apagando .cfoto{opacity:.75}#charChips.apagando .cfoto.marcado{opacity:1;background:var(--red);outline:3px solid #fff}
 #charChips.apagando .cfoto.marcado span::before{content:'🗑️ '}
@@ -156,14 +162,12 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
   <p id="nv-msg" class="hstat" role="status" aria-live="polite"></p>
 </dialog>
 <dialog id="cb" class="nv cbdlg" aria-labelledby="cb-tit"><h3 id="cb-tit">⚙️ O que combina com cada rosto</h3>
-  <div class="row" id="cbModo"><button data-cbm="rosto">Por formato de rosto</button><button data-cbm="cabelo">Por cabelo</button></div>
-  <label id="cbRostoL">Formato do rosto<select id="cbRosto"></select></label>
-  <label id="cbCabeloL" style="display:none">Cabelo<select id="cbCabelo"></select></label>
-  <div class="row" id="cbCampos"><button data-cbc="cabelo">💇 Cabelo</button><button data-cbc="barba">🧔 Barba</button><button data-cbc="nariz">👃 Nariz</button><button data-cbc="boca">👄 Boca</button></div>
+  <nav class="cbpassos" id="cbPassos" aria-label="Passos"></nav>
+  <p class="cbpasso" id="cbPassoTxt"></p>
   <p class="dica" id="cbDica"></p>
-  <div id="cbGrade" class="cbgrade"></div>
-  <div class="row"><button id="cbTodos" class="ghost">Marcar todos</button><button id="cbNenhum" class="ghost">Desmarcar todos</button><button id="cbPadrao" class="ghost">Voltar ao que eu sugeri</button></div>
-  <div class="row"><button id="cbFechar">Pronto</button></div></dialog>
+  <div id="cbCorpo"></div>
+  <div class="row"><button id="cbVoltar" class="ghost">← Voltar</button><button id="cbPadrao" class="ghost">Voltar ao que eu sugeri</button><button id="cbProx" class="pri">Próximo →</button></div>
+  <div class="row"><button id="cbFechar" class="ghost">Fechar</button></div></dialog>
 <main class="app" id="app">
   <section class="stage">
     <canvas id="cv" width="720" height="1280" aria-label="Palco 3D da cena"></canvas>
@@ -269,7 +273,7 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
         <label class="pp g-rosto">Formato do rosto<select id="f-rosto"></select></label>
         <label class="check pp g-rosto g-cabelo g-barba"><input type="checkbox" id="o-todas"> Mostrar todas as opções</label>
         <p class="dica full pp g-rosto g-cabelo g-barba" id="dica"></p>
-        <button type="button" id="cbAbrir" class="ghost full pp g-rosto g-cabelo g-barba">⚙️ Escolher o que combina com cada rosto</button>
+        <button type="button" id="cbAbrir" class="ghost full pp g-rosto g-cabelo g-barba g-olhos g-acessorios">⚙️ Escolher o que combina com cada rosto</button>
         <label class="pp g-rosto">Nariz<select id="f-nariz"></select></label>
         <label class="pp g-rosto">Boca<select id="f-boca"></select></label>
         <label class="pp g-olhos">Olhar<select id="f-olhar"></select></label>
@@ -1013,8 +1017,8 @@ const COMBINA={
     cabelo:['tigela','franjalado','desfiado','ondulado','chanel','chanelfranja','chanelvirado','chanellado','medio','longofranja','cacheado','black','chiquinha','baguncado'],
     barba:['nenhuma','curta','cheia','lenhador','queixo'],
     nariz:['normal','grande','largo','bolinha','pequeno'],boca:['natural','carnuda','larga','sorriso','rosada','batom','escuros']}};
-const FILTRA={cabelo:CABELOS,barba:BARBAS,nariz:NARIZES,boca:BOCAS};
-function listaPadrao(r,k){const L=(COMBINA[r]||COMBINA.oval)[k];return L===TUDO?FILTRA[k].map(x=>x[0]):L.slice()}
+const FILTRA={cabelo:CABELOS,barba:BARBAS,bigode:BIGODES,olhar:OLHARES,olhoCor:CORES_OLHO,nariz:NARIZES,boca:BOCAS,chapeu:CHAPEUS,oculos:OCULOS,brinco:BRINCOS};
+function listaPadrao(r,k){const L=(COMBINA[r]||COMBINA.oval)[k];return L===TUDO||!L?FILTRA[k].map(x=>x[0]):L.slice()}
 function listaCombina(r,k){const o=S.combina&&S.combina[r]&&S.combina[r][k];return Array.isArray(o)?o:listaPadrao(r,k)}
 const combina=(rosto,campo,v)=>listaCombina(ROSTO[rosto]?rosto:'oval',campo).includes(v);
 const regraMinha=r=>!!(S.combina&&S.combina[r]&&Object.keys(S.combina[r]).length);
@@ -1488,27 +1492,47 @@ $('nv-lista').addEventListener('click',e=>{const a=e.target.closest('[data-abrir
   nvApagarArm='';sb.from('fuzue_projetos').delete().eq('id',x.dataset.apagar).then(({error})=>{if(error){nvMsg('Não apagou: '+error.message,true);return}if(nvProj&&nvProj.id===x.dataset.apagar){nvProj=null;localStorage.removeItem('fuzue3d-proj');nvRender()}nvMsg('Projeto apagado da nuvem.');nvLista()})});
 nvIniciar();
 window.claude?.hot?.snapshot?.(()=>S);
-let cbM='rosto',cbR='oval',cbC='cabelo',cbH='curto';
+let cbM='rosto',cbR='oval',cbP=0,cbH='curto';
+// passo a passo: 1º o rosto, depois cada parte que forma o rosto
+const CB_PASSOS=[{id:'rosto',n:'🙂 Rosto'},{id:'cabelo',n:'💇 Cabelo',c:[['cabelo','Cabelo']]},{id:'barba',n:'🧔 Barba e bigode',c:[['barba','Barba'],['bigode','Bigode']]},
+  {id:'olhos',n:'👀 Olhos',c:[['olhar','Olhar'],['olhoCor','Cor dos olhos']]},{id:'nariz',n:'👃 Nariz',c:[['nariz','Nariz']]},{id:'boca',n:'👄 Boca',c:[['boca','Boca']]},
+  {id:'acess',n:'🎩 Acessórios',c:[['chapeu','Chapéu ou boné'],['oculos','Óculos'],['brinco','Brinco']]},{id:'fim',n:'✅ Pronto'}];
 function cbBase(){const c=byId(sel),p=c&&c.tipo==='pessoa'?c:{};return mkChar({pele:p.pele||SKINS[1],traco:p.traco||'masc',cabelo:'curto',cabeloCor:'#3b2416',barba:'nenhuma',bigode:'nenhum',nariz:'normal',boca:'natural',olhoCor:'#3a2416',roupa:'camiseta',roupaCor:'#8a93c8',cabeca:1.4})}
-function renderCb(){document.querySelectorAll('[data-cbm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cbm===cbM));document.querySelectorAll('[data-cbc]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cbc===cbC));
-  const porR=cbM==='rosto';$('cbRostoL').style.display=porR?'':'none';$('cbCampos').style.display=porR?'':'none';$('cbCabeloL').style.display=porR?'none':'';$('cbRosto').value=cbR;$('cbCabelo').value=cbH;$('cbPadrao').hidden=!porR;
-  const base=cbBase();let itens;
-  if(porR){const L=listaCombina(cbR,cbC);const ex=cbC==='barba'?{cabelo:base.cabelo}:{};
-    itens=FILTRA[cbC].map(([k,n])=>({k,n,on:L.includes(k),c:mkChar(Object.assign({},base,{rosto:cbR,[cbC]:k,traco:cbC==='barba'?'masc':base.traco},ex))}));
-    $('cbDica').textContent=`Toque para marcar (✔ combina) ou desmarcar. Só o que estiver marcado aparece na ficha para o rosto ${ROSTO[cbR].n.toLowerCase()}.`}
-  else{itens=ROSTOS.map(([k,n])=>({k,n,on:listaCombina(k,'cabelo').includes(cbH),c:mkChar(Object.assign({},base,{rosto:k,cabelo:cbH}))}));
-    $('cbDica').textContent=`Toque nos rostos que combinam com o cabelo ${(HAIRS[cbH]||{n:''}).n.toLowerCase()}. Com esse cabelo escolhido, só esses rostos aparecem na ficha.`}
-  $('cbGrade').innerHTML=itens.map(x=>`<button class="cbop" data-cbk="${x.k}" aria-pressed="${x.on}">${fotoHTML(x.c,'fg')}<span>${x.on?'✔ ':''}${esc(x.n)}</span></button>`).join('')}
-$('cbRosto').innerHTML=opts(ROSTOS);$('cbCabelo').innerHTML=opts(CABELOS);
-$('cbAbrir').onclick=()=>{const c=byId(sel);if(c&&c.tipo==='pessoa'){cbR=ROSTO[c.rosto]?c.rosto:'oval';cbH=c.cabelo;const g=$('cform').dataset.g;cbC=g==='barba'?'barba':g==='rosto'?'nariz':'cabelo'}cbM='rosto';renderCb();$('cb').showModal()};
-$('cbModo').onclick=e=>{const b=e.target.closest('[data-cbm]');if(!b)return;cbM=b.dataset.cbm;renderCb()};
-$('cbCampos').onclick=e=>{const b=e.target.closest('[data-cbc]');if(!b)return;cbC=b.dataset.cbc;renderCb()};
-$('cbRosto').onchange=e=>{cbR=e.target.value;renderCb()};$('cbCabelo').onchange=e=>{cbH=e.target.value;renderCb()};
-$('cbGrade').onclick=e=>{const b=e.target.closest('[data-cbk]');if(!b)return;const on=b.getAttribute('aria-pressed')!=='true',k=b.dataset.cbk;
-  if(cbM==='rosto')setCombina(cbR,cbC,k,on);else setCombina(k,'cabelo',cbH,on);save();renderCb()};
-const cbTodos=on=>{if(cbM==='rosto'){S.combina=S.combina||{};S.combina[cbR]=S.combina[cbR]||{};S.combina[cbR][cbC]=on?FILTRA[cbC].map(x=>x[0]):[]}else ROSTOS.forEach(([k])=>setCombina(k,'cabelo',cbH,on));save();renderCb()};
-$('cbTodos').onclick=()=>cbTodos(true);$('cbNenhum').onclick=()=>cbTodos(false);
-$('cbPadrao').onclick=()=>{if(S.combina&&S.combina[cbR]){delete S.combina[cbR][cbC];if(!Object.keys(S.combina[cbR]).length)delete S.combina[cbR]}save();renderCb()};
+const cbMudou=(r,k)=>!!(S.combina&&S.combina[r]&&Array.isArray(S.combina[r][k]));
+function cbGrade(itens){return '<div class="cbgrade">'+itens.map(x=>`<button class="cbop${x.cls||''}" data-cbk="${esc(x.k)}"${x.campo?` data-cbf="${x.campo}"`:''} aria-pressed="${x.on}">${fotoHTML(x.c,'fg')}<span>${x.on&&x.campo?'✔ ':''}${esc(x.n)}</span>${x.tag?`<span class="tag">${x.tag}</span>`:''}</button>`).join('')+'</div>'}
+function renderCb(){const P=CB_PASSOS[cbP],rn=(ROSTO[cbR]||ROSTO.oval).n.toLowerCase(),base=cbBase();
+  $('cbPassos').innerHTML=cbM==='cabelo'?'':CB_PASSOS.map((p,i)=>`<button data-cbp="${i}"${i===cbP?' aria-current="step"':''}${i<cbP?' class="feito"':''}>${i+1}. ${p.n}</button>`).join('');
+  $('cbVoltar').disabled=cbM==='rosto'&&cbP===0;$('cbProx').hidden=cbM==='cabelo'||P.id==='fim';$('cbPadrao').hidden=cbM==='cabelo'||!P.c;
+  if(CB_PASSOS[cbP+1])$('cbProx').textContent=cbP===0?'Próximo: cabelo →':'Próximo: '+CB_PASSOS[cbP+1].n.replace(/^\S+ /,'').toLowerCase()+' →';
+  if(cbM==='cabelo'){$('cbPassoTxt').textContent='Escolhendo por cabelo';
+    $('cbDica').textContent=`Toque nos rostos que combinam com o cabelo ${(HAIRS[cbH]||{n:''}).n.toLowerCase()}. Com esse cabelo escolhido, só esses rostos aparecem na ficha.`;
+    $('cbCorpo').innerHTML=`<label>Cabelo<select id="cbCabelo">${opts(CABELOS)}</select></label>`+cbGrade(ROSTOS.map(([k,n])=>({k,n,campo:'cabeloRosto',on:listaCombina(k,'cabelo').includes(cbH),c:mkChar(Object.assign({},base,{rosto:k,cabelo:cbH}))})));
+    $('cbCabelo').value=cbH;return}
+  $('cbPassoTxt').textContent=`Passo ${cbP+1} de ${CB_PASSOS.length}`+(cbP?' · rosto '+rn:'');
+  if(P.id==='rosto'){$('cbDica').textContent='Primeiro, escolha o formato do rosto. Depois você vai, passo a passo, marcando o cabelo, a barba, os olhos, o nariz, a boca e os acessórios que combinam com ele.';
+    $('cbCorpo').innerHTML=cbGrade(ROSTOS.map(([k,n])=>({k,n,cls:' cbrosto',on:k===cbR,tag:regraMinha(k)?'✏️ do seu jeito':'',c:mkChar(Object.assign({},base,{rosto:k,cabelo:'careca'}))})))+
+      '<div class="row"><button id="cbPorCabelo" class="ghost">Ou: escolher os rostos de cada cabelo</button></div>';return}
+  if(P.id==='fim'){$('cbDica').textContent=`Pronto! É isso que vai aparecer na ficha para o rosto ${rn}. Toque num passo lá em cima para mudar alguma coisa.`;
+    $('cbCorpo').innerHTML='<div class="cbres">'+CB_PASSOS.filter(p=>p.c).flatMap(p=>p.c).map(([k,n])=>`<div><span>${n}</span><b>${listaCombina(cbR,k).length} de ${FILTRA[k].length}${cbMudou(cbR,k)?' ✏️':''}</b></div>`).join('')+'</div>'+
+      '<div class="row"><button id="cbOutro" class="pri">Fazer outro rosto</button></div>';return}
+  $('cbDica').textContent=`Toque para marcar (✔ combina) ou desmarcar. Só o que estiver marcado aparece na ficha para o rosto ${rn}.`;
+  $('cbCorpo').innerHTML=P.c.map(([k,n])=>{const L=listaCombina(cbR,k),ex={rosto:cbR,traco:k==='barba'||k==='bigode'?'masc':base.traco};
+    return `<div class="cbsec"><b>${n}</b><small>${L.length} de ${FILTRA[k].length}</small><button class="ghost" data-cbt="${k}" data-on="1">Marcar todos</button><button class="ghost" data-cbt="${k}" data-on="0">Desmarcar todos</button></div>`+
+      cbGrade(FILTRA[k].map(([v,nv])=>({k:v,n:nv,campo:k,on:L.includes(v),c:mkChar(Object.assign({},base,ex,{[k]:v}))})))}).join('')}
+const cbIr=i=>{cbM='rosto';cbP=Math.max(0,Math.min(CB_PASSOS.length-1,i));renderCb();$('cbCorpo').scrollTop=0};
+$('cbAbrir').onclick=()=>{const c=byId(sel);if(c&&c.tipo==='pessoa'){cbR=ROSTO[c.rosto]?c.rosto:'oval';cbH=c.cabelo}cbM='rosto';cbP=0;renderCb();$('cb').showModal()};
+$('cbPassos').onclick=e=>{const b=e.target.closest('[data-cbp]');if(b)cbIr(+b.dataset.cbp)};
+$('cbProx').onclick=()=>cbIr(cbP+1);$('cbVoltar').onclick=()=>{if(cbM==='cabelo')cbIr(0);else cbIr(cbP-1)};
+$('cbCorpo').addEventListener('change',e=>{if(e.target.id==='cbCabelo'){cbH=e.target.value;renderCb()}});
+$('cbCorpo').addEventListener('click',e=>{const t=e.target;
+  if(t.closest('#cbPorCabelo')){cbM='cabelo';renderCb();return}
+  if(t.closest('#cbOutro')){cbIr(0);return}
+  const tb=t.closest('[data-cbt]');if(tb){const k=tb.dataset.cbt;S.combina=S.combina||{};S.combina[cbR]=S.combina[cbR]||{};S.combina[cbR][k]=tb.dataset.on==='1'?FILTRA[k].map(x=>x[0]):[];save();renderCb();return}
+  const b=t.closest('[data-cbk]');if(!b)return;const k=b.dataset.cbk;
+  if(cbM==='rosto'&&cbP===0){cbR=k;cbIr(1);return}
+  const on=b.getAttribute('aria-pressed')!=='true',f=b.dataset.cbf;
+  if(cbM==='cabelo')setCombina(k,'cabelo',cbH,on);else setCombina(cbR,f,k,on);save();const y=$('cbCorpo').scrollTop;renderCb();$('cbCorpo').scrollTop=y});
+$('cbPadrao').onclick=()=>{const P=CB_PASSOS[cbP];if(S.combina&&S.combina[cbR]&&P.c){P.c.forEach(([k])=>delete S.combina[cbR][k]);if(!Object.keys(S.combina[cbR]).length)delete S.combina[cbR]}save();renderCb()};
 $('cbFechar').onclick=()=>$('cb').close();
 $('cb').addEventListener('close',()=>{const c=byId(sel);if(c)renderForm()});
 if(location.hostname==='localhost')window.__fz={get ROSTO(){return ROSTO},mkChar,fotoGerar,SKINS,FOTO};
