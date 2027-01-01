@@ -876,7 +876,8 @@ function renderQuem(){const c=cenaAt(),ids=Object.keys(c.elenco).filter(byId),fo
   const cheio=ids.length>=CENA_MAX;
   $('quem').innerHTML=(ids.length?cards:'<p class="dica">Ninguém nesta cena ainda. Escolha abaixo quem entra.</p>')+
     `<h3 class="sec">Colocar na cena</h3>`+(fora.length?(cheio?`<p class="dica">Esta cena já tem ${CENA_MAX} personagens, o máximo. Tire alguém para colocar outro.</p>`:'')+`<div class="ellib">${fora.map(ch=>`<button data-qadd="${ch.id}"${cheio?' disabled':''}><i class="qdot" style="background:${esc(ch.roupaCor)}"></i>+ ${esc(ch.nome)}</button>`).join('')}</div>`:'<p class="dica">Todos os seus personagens já estão na cena. Crie outros na aba Personagens.</p>')}
-function renderCharChips(){$('charChips').innerHTML=S.chars.map(c=>`<button data-sel="${c.id}" aria-pressed="${c.id===sel}"><i style="background:${esc(c.roupaCor)}"></i>${esc(c.nome)}</button>`).join('');$('delChar').disabled=S.chars.length<2;$('addChar').disabled=S.chars.length>=10}
+const CHAR_MAX=100;
+function renderCharChips(){$('charChips').innerHTML=S.chars.map(c=>`<button data-sel="${c.id}" aria-pressed="${c.id===sel}"><i style="background:${esc(c.roupaCor)}"></i>${esc(c.nome)}</button>`).join('');$('delChar').disabled=S.chars.length<2;$('addChar').disabled=S.chars.length>=CHAR_MAX}
 /* ---------- o que combina com cada formato de rosto ----------
    Regras de visagismo: rosto redondo pede volume em cima e linhas que alongam; comprido pede franja e volume dos lados;
    quadrado pede ondas e pontas suaves; coração/triângulo invertido pede volume embaixo; triângulo (pera) pede volume em cima. */
@@ -957,7 +958,7 @@ function renderProntos(){const L=PRONTOS.map((p,i)=>[p,i]).filter(([p])=>p.g===p
   $('prontos').innerHTML=L.map(([p,i])=>`<button class="pronto" data-pronto="${i}"><span class="pn"><i style="background:${esc(p.roupaCor)}"></i><i style="background:${esc(p.cabelo==='careca'?p.pele:p.cabeloCor)}"></i><b>${esc(p.nome)}</b></span><small>Rosto ${esc(descPronto(p))}</small></button>`).join('')}
 $('pgTabs').addEventListener('click',e=>{const b=e.target.closest('[data-pg]');if(!b)return;prontoG=b.dataset.pg;renderProntos()});
 $('prontos').addEventListener('click',e=>{const b=e.target.closest('[data-pronto]');if(!b)return;
-  if(S.chars.length>=10){$('prontoMsg').textContent='Você já tem 10 personagens, o máximo. Remova um para adicionar outro.';return}
+  if(S.chars.length>=CHAR_MAX){$('prontoMsg').textContent='Você já tem '+CHAR_MAX+' personagens, o máximo. Remova um para adicionar outro.';return}
   const p=PRONTOS[+b.dataset.pronto],o=Object.assign({},p);delete o.g;
   let nome=o.nome,k=2;while(S.chars.some(c=>c.nome===nome))nome=o.nome+' '+k++;o.nome=nome;
   const c=mkChar(o);S.chars.push(c);const cena=cenaAt();
@@ -1035,7 +1036,7 @@ function montarHistoria(J,modo){
   const W=t=>norm(t).split(/[^a-z0-9]+/).filter(p=>p.length>1&&!['seu','dona','do','da','de','o','a'].includes(p));
   const achar=nome=>{const n=norm(nome);if(!n)return null;const wn=W(nome);let best=null,bs=0;S.chars.forEach(c=>{const wc=W(c.nome),sc=norm(c.nome)===n?100:wn.filter(p=>wc.includes(p)).length*10+(wc.some(p=>wn.some(q=>q.length>3&&p.startsWith(q)))?1:0);if(sc>bs){bs=sc;best=c}});return bs>0?best:null};
   const criados=[];
-  (Array.isArray(J.novos)?J.novos:[]).slice(0,4).forEach((o,i)=>{if(S.chars.length>=10||!o||!o.nome||achar(o.nome))return;
+  (Array.isArray(J.novos)?J.novos:[]).slice(0,4).forEach((o,i)=>{if(S.chars.length>=CHAR_MAX||!o||!o.nome||achar(o.nome))return;
     const tipo=pick(o.tipo,TIPOS,'pessoa'),mulher=/mulher|fem/i.test(o.genero||'');
     const c=mkChar({nome:String(o.nome).slice(0,20),tipo,pele:SKINS[(S.chars.length*2+1)%6],cabelo:HAIRS[o.cabelo]?o.cabelo:(mulher?'longo':'curto'),roupa:mulher?'vestido':'camiseta',roupaCor:['#9b59d0','#2fb6c4','#e2484f','#f39a2f'][i%4],voz:mulher?'airy':'rounded'});
     S.chars.push(c);criados.push(c.nome)});
