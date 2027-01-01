@@ -200,6 +200,7 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
           <label>Cor de destaque<input type="color" id="c-cor3"></label>
           <label>Câmera<select id="c-cam"></select></label>
           <label class="full">Objeto na frente<select id="c-obj"></select></label>
+          <label class="full">Visual do vídeo (vale para todas as cenas)<select id="visualSel"><option value="desenho">🎨 Desenho animado (com contorno)</option><option value="liso">3D liso (como era antes)</option></select></label>
           <label class="check full"><input type="checkbox" id="c-plateia"> Sons de plateia (risadas, aplausos e vaias nas falas)</label>
         </div>
       </section>
@@ -380,14 +381,25 @@ rd.shadowMap.enabled=true;rd.shadowMap.type=T.PCFSoftShadowMap;
 const scene=new T.Scene();
 const cam=new T.PerspectiveCamera(36,VW/VH,.1,120);
 const camPos=new T.Vector3(0,1.6,6),camLook=new T.Vector3(0,1.3,0);
-scene.add(new T.HemisphereLight(0xffffff,0x5a5070,.72));
+const hemiL=new T.HemisphereLight(0xffffff,0x5a5070,.72);scene.add(hemiL);
 const sun=new T.DirectionalLight(0xffffff,.95);sun.position.set(2.5,7,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-3,near:1,far:25});sun.shadow.bias=-.0005;scene.add(sun);
 const fillL=new T.DirectionalLight(0xc8d4ff,.35);fillL.position.set(-4,3,4);scene.add(fillL);
 
 const col=h=>new T.Color(h).convertSRGBToLinear();
 const MC=new Map();
-function M(h,o){const k=h+(o?JSON.stringify(o):'');if(!MC.has(k)){const p=Object.assign({color:col(h),roughness:.92,metalness:0,flatShading:false},o||{});if(p.emissive)p.emissive=col(p.emissive);MC.set(k,new T.MeshStandardMaterial(p))}return MC.get(k)}
+let VISUAL='desenho',TOONG=null;
+function toonGrad(){if(!TOONG){TOONG=new T.DataTexture(new Uint8Array([120,195,255]),3,1,T.LuminanceFormat);TOONG.minFilter=TOONG.magFilter=T.NearestFilter;TOONG.generateMipmaps=false;TOONG.needsUpdate=true}return TOONG}
+function M(h,o){const k=VISUAL+h+(o?JSON.stringify(o):'');if(!MC.has(k)){const p=Object.assign({color:col(h),roughness:.92,metalness:0,flatShading:false},o||{});if(p.emissive)p.emissive=col(p.emissive);
+  if(VISUAL==='desenho'){const q={color:p.color,gradientMap:toonGrad()};['emissive','emissiveIntensity','transparent','opacity','side'].forEach(x=>{if(x in p)q[x]=p[x]});MC.set(k,new T.MeshToonMaterial(q))}
+  else MC.set(k,new T.MeshStandardMaterial(p))}return MC.get(k)}
+/* contorno preto de desenho: uma "casca" um pouco maior, virada do avesso, com espessura igual na tela */
+let OLM=null;
+function olMat(){if(!OLM)OLM=new T.ShaderMaterial({side:T.BackSide,vertexShader:'uniform float w;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);vec3 n=normalize(normalMatrix*normal);mv.xyz+=n*w*(-mv.z);gl_Position=projectionMatrix*mv;}',fragmentShader:'void main(){gl_FragColor=vec4(0.08,0.05,0.09,1.0);}',uniforms:{w:{value:.0042}}});return OLM}
+function contorno(root){if(VISUAL!=='desenho'||!root)return root;root.updateMatrixWorld(true);const L=[],sc=new T.Vector3();
+  root.traverse(m=>{if(!m.isMesh||m.userData.ol||m.userData.shared||m.userData.noOL)return;const mt=m.material;if(!mt||Array.isArray(mt)||mt.map||mt.transparent||mt.isShaderMaterial||mt.isMeshBasicMaterial)return;
+    const g=m.geometry;if(!g||/Shape|Plane|Text/.test(g.type))return;if(!g.boundingSphere)g.computeBoundingSphere();m.getWorldScale(sc);if(g.boundingSphere.radius*Math.max(sc.x,sc.y,sc.z)<.034)return;L.push(m)});
+  L.forEach(m=>{const o=new T.Mesh(m.geometry,olMat());o.userData.ol=1;o.userData.shared=1;o.castShadow=false;o.receiveShadow=false;m.add(o)});return root}
 function mesh(geo,mat,sh=true){const m=new T.Mesh(geo,mat);m.castShadow=sh;m.receiveShadow=true;return m}
 function add(p,geo,mat,x=0,y=0,z=0,sh=true){const m=mesh(geo,mat,sh);m.position.set(x,y,z);p.add(m);return m}
 const BOX=(w,h,d)=>new T.BoxGeometry(w,h,d),ICO=(r,d=1)=>new T.SphereGeometry(r,d>=2?28:18,d>=2?20:12),CYL=(a,b,h,s=16)=>new T.CylinderGeometry(a,b,h,s),CONE=(r,h,s=5)=>new T.ConeGeometry(r,h,s);
@@ -553,7 +565,7 @@ function buildSet(c){
   if(k==='festa'){wall(c1,-4.6);rodape(c1,-4.6);planks(c2)}
   buildItens(G,c);
   buildProp(G,c);
-  setG=G;scene.add(G);
+  contorno(G);setG=G;scene.add(G);
 }
 function buildCrowd(G,c){
   const rows=[[-1.7,0,9],[-2.6,.3,10],[-3.5,.6,11]];
@@ -796,14 +808,14 @@ function buildBicho(c){
 const CH={};
 const VKEYS=['tipo','traco','brinco','pele','cabeca','corpo','cabelo','cabeloCor','barba','bigode','oculos','nariz','rosto','boca','olhar','olhoCor','chapeu','chapeuCor','roupa','roupaCor','calcaCor','estampa','estampaCor'];
 function getCh(c){const sig=VKEYS.map(k=>c[k]).join('|');let e=CH[c.id];if(e&&e.sig===sig)return e.ch;if(e){scene.remove(e.ch.root);dispose(e.ch.root)}
-  const ch=c.tipo==='pessoa'?buildPessoa(c):buildBicho(c);ch.root.userData.cid=c.id;scene.add(ch.root);CH[c.id]={sig,ch};return ch}
+  const ch=c.tipo==='pessoa'?buildPessoa(c):buildBicho(c);contorno(ch.root);ch.root.userData.cid=c.id;scene.add(ch.root);CH[c.id]={sig,ch};return ch}
 /* ---------- fotos dos personagens (retrato 3D gerado no próprio app) ---------- */
-const FOTO=new Map(),fotoFila=[],fotoSig=c=>VKEYS.map(k=>c[k]).join('|');
+const FOTO=new Map(),fotoFila=[],fotoSig=c=>VISUAL+'|'+VKEYS.map(k=>c[k]).join('|');
 let fotoR=null,fotoS=null,fotoCam=null;
 function fotoIniciar(){if(fotoR)return true;try{fotoR=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});fotoR.setPixelRatio(1);fotoR.setSize(192,192,false);fotoR.outputEncoding=T.sRGBEncoding}catch(e){fotoR=null;return false}
   fotoS=new T.Scene();fotoS.add(new T.HemisphereLight(0xffffff,0x5a5070,.85));const d=new T.DirectionalLight(0xffffff,.9);d.position.set(1.5,3,5);fotoS.add(d);const f=new T.DirectionalLight(0xc8d4ff,.35);f.position.set(-3,1,3);fotoS.add(f);
   fotoCam=new T.PerspectiveCamera(30,1,.05,40);return true}
-function fotoGerar(c){if(!fotoIniciar())return null;const ch=c.tipo==='pessoa'?buildPessoa(c):buildBicho(c);fotoS.add(ch.root);ch.root.updateMatrixWorld(true);
+function fotoGerar(c){if(!fotoIniciar())return null;const ch=c.tipo==='pessoa'?buildPessoa(c):buildBicho(c);contorno(ch.root);fotoS.add(ch.root);ch.root.updateMatrixWorld(true);
   let url=null;try{const bx=new T.Box3().setFromObject(c.tipo==='pessoa'?ch.head:ch.root),ctr=bx.getCenter(new T.Vector3()),sz=bx.getSize(new T.Vector3());
     const h=Math.max(sz.x,sz.y)*(c.tipo==='pessoa'?1.32:1.25),dist=h/2/Math.tan(15*Math.PI/180);
     fotoCam.position.set(ctr.x+dist*.12,ctr.y+(c.tipo==='pessoa'?-.02*h:.15*h),ctr.z+dist);fotoCam.lookAt(ctr.x,ctr.y-(c.tipo==='pessoa'?.06*h:0),ctr.z);
@@ -1418,10 +1430,13 @@ $('nv-lista').addEventListener('click',e=>{const a=e.target.closest('[data-abrir
   nvApagarArm='';sb.from('fuzue_projetos').delete().eq('id',x.dataset.apagar).then(({error})=>{if(error){nvMsg('Não apagou: '+error.message,true);return}if(nvProj&&nvProj.id===x.dataset.apagar){nvProj=null;localStorage.removeItem('fuzue3d-proj');nvRender()}nvMsg('Projeto apagado da nuvem.');nvLista()})});
 nvIniciar();
 window.claude?.hot?.snapshot?.(()=>S);
+function setVisual(v){VISUAL=v==='liso'?'liso':'desenho';S.visual=VISUAL;$('visualSel').value=VISUAL;Object.keys(CH).forEach(dropCh);setSig='';document.body.dataset.visual=VISUAL;
+  const d=VISUAL==='desenho';hemiL.intensity=d?.5:.72;sun.intensity=d?.62:.95;fillL.intensity=d?.16:.35}
+$('visualSel').addEventListener('change',e=>{e.stopPropagation();setVisual(e.target.value);renderAll();save()});
 function start(d){let s=d&&d.cenas?d:null;if(!s){try{s=JSON.parse(localStorage.getItem('fuzue3d')||'null')}catch(e){}}
   if(s&&s.cenas&&s.cenas.length&&s.chars&&s.chars.length){S=Object.assign({legenda:true,nomes:true,cur:0},s);S.chars=S.chars.map(c=>mkChar(c));S.cenas=S.cenas.map(c=>mkCena(c));
     if(!S.semExemplo){S.cenas=S.cenas.filter(c=>c.nome!=='O comício'&&c.nome!=='Recebidos da Kelly');if(!S.cenas.length)S.cenas=[cenaVazia(1)];S.cur=Math.min(S.cur||0,S.cenas.length-1);S.semExemplo=true;save()}}else S=exemplo();
-  sel=S.chars[0].id;renderAll();requestAnimationFrame(frame);
+  sel=S.chars[0].id;setVisual(S.visual);renderAll();requestAnimationFrame(frame);
   document.fonts?.ready.then(()=>{setSig=''})}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
