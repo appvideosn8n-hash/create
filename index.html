@@ -79,6 +79,9 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
 #cform[data-g="basico"]>:not(.g-basico){display:none!important}#cform[data-g="corpo"]>:not(.g-corpo){display:none!important}#cform[data-g="rosto"]>:not(.g-rosto){display:none!important}#cform[data-g="olhos"]>:not(.g-olhos){display:none!important}#cform[data-g="cabelo"]>:not(.g-cabelo){display:none!important}#cform[data-g="barba"]>:not(.g-barba){display:none!important}#cform[data-g="roupa"]>:not(.g-roupa){display:none!important}#cform[data-g="acessorios"]>:not(.g-acessorios){display:none!important}#cform[data-g="voz"]>:not(.g-voz){display:none!important}
 .ctabs{grid-template-columns:repeat(5,minmax(0,1fr))}#cform.bicho[data-g="roupa"]>.g-roupa:not(.pp){display:grid!important}
 @media (max-width:420px){.ctabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.delbar{background:#e2302f22;border:2px solid var(--red);border-radius:14px;padding:8px 12px;margin:8px 0}.delbar p{margin:0 0 6px}
+#charChips.apagando .cfoto{opacity:.75}#charChips.apagando .cfoto.marcado{opacity:1;background:var(--red);outline:3px solid #fff}
+#charChips.apagando .cfoto.marcado span::before{content:'🗑️ '}
 #charChips{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
 .cfoto{display:grid;justify-items:center;gap:4px;height:auto;min-height:0;padding:6px 4px 8px;border-radius:14px;font-size:13px;line-height:1.15;text-align:center}
 .cfoto span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -226,7 +229,8 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
 
     <div class="pane" id="p-elenco" hidden>
       <div class="chips" id="charChips"></div>
-      <div class="row"><button id="addChar">+ Novo personagem</button><button id="dupChar">Duplicar</button><button id="delChar" class="ghost">Remover</button></div>
+      <div class="row"><button id="addChar">+ Novo personagem</button><button id="dupChar">Duplicar</button><button id="delChar" class="ghost">Remover</button><button id="delVarios" class="ghost">🗑️ Apagar vários</button></div>
+      <div id="delBar" class="delbar" hidden><p>Toque nas fotos para marcar quem vai ser apagado.</p><div class="row"><button id="delAntigas" class="ghost" hidden></button><button id="delOk">Apagar marcados</button><button id="delCancel" class="ghost">Cancelar</button></div></div>
       <details class="gal"><summary>⭐ Personagens prontos <small>(toque em um para adicionar)</small></summary>
         <div class="row" id="pgTabs"><button data-pg="h">Homens</button><button data-pg="m">Mulheres</button></div>
         <div id="prontos" class="prontos"></div><div class="row"><button id="prontoTodos"></button></div><p id="prontoMsg" class="hstat" role="status" aria-live="polite"></p>
@@ -240,6 +244,7 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
         <label class="full g-basico">Tamanho<input type="range" id="f-alt" min="0.7" max="1.35" step="0.01"></label>
         <div class="full pp g-corpo"><span class="lb">Tom de pele</span><div class="sw" id="f-pele"></div></div>
         <label class="full pp g-corpo">Tamanho da cabeça (caricatura)<input type="range" id="f-cabeca" min="1" max="1.8" step="0.05"></label>
+        <label class="pp g-basico g-corpo">Traços (rosto e corpo)<select id="f-traco"></select></label>
         <label class="pp g-corpo">Corpo<select id="f-corpo"></select></label>
         <label class="pp g-rosto">Formato do rosto<select id="f-rosto"></select></label>
         <label class="check pp g-rosto g-cabelo g-barba"><input type="checkbox" id="o-todas"> Mostrar todas as opções</label>
@@ -260,6 +265,7 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
         <label class="pp g-acessorios">Chapéu ou boné<select id="f-chapeu"></select></label>
         <label class="pp g-acessorios">Cor do chapéu<input type="color" id="f-chapeuCor"></label>
         <label class="pp g-acessorios">Óculos<select id="f-oculos"></select></label>
+        <label class="pp g-acessorios">Brinco<select id="f-brinco"></select></label>
         <label class="check full pp g-acessorios"><input type="checkbox" id="f-mic"> Segura o microfone o tempo todo</label>
         <label class="g-voz">Voz<select id="f-voz"></select></label>
         <label class="g-voz">Ritmo da fala<input type="range" id="f-ritmo" min="0.7" max="1.5" step="0.05"></label>
@@ -318,6 +324,8 @@ const BIGODE={nenhum:{n:'Sem bigode'},classico:{n:'Clássico',pts:[[0,-.33],[.14
   ferradura:{n:'Ferradura',pts:[[0,-.34],[.18,-.37],[.27,-.46],[.29,-.66],[.29,-.86]],r:[.065,.065,.06,.055,.045]},morsa:{n:'Morsa (bem cheio)',pts:[[0,-.37],[.16,-.41],[.3,-.52]],r:[.12,.115,.07]},
   ingles:{n:'Inglês (pontas finas)',pts:[[0,-.35],[.15,-.36],[.3,-.35],[.44,-.31]],r:[.05,.042,.025,.008]},pancho:{n:'Caído',pts:[[0,-.34],[.18,-.38],[.28,-.5],[.31,-.72]],r:[.065,.06,.04,.022]},escovinha:{n:'Escovinha',box:1}};
 const BIGODES=Object.entries(BIGODE).map(([k,v])=>[k,v.n]);
+const TRACOS=[['masc','Masculinos'],['fem','Femininos']];
+const BRINCOS=[['nenhum','Sem brinco'],['bolinha','Bolinha'],['argola','Argola'],['pingente','Pingente']];
 const OCULOS=[['nenhum','Sem óculos'],['redondo','Redondo'],['escuro','Escuro']];
 const CHAPEUS=[['nenhum','Nenhum'],['bone','Boné'],['palha','Chapéu de palha'],['cartola','Cartola'],['coroa','Coroa']];
 const ROUPAS=[['terno','Terno'],['camisa','Camisa social'],['camiseta','Camiseta'],['regata','Regata'],['vestido','Vestido'],['moletom','Moletom']];
@@ -677,14 +685,20 @@ function buildMustache(head,c,R,hair){
 function buildPessoa(c){
   const root=new T.Group(),body=new T.Group();root.add(body);
   const sk=M(c.pele),top=M(c.roupaCor),pants=M(c.calcaCor),hair=M(c.cabeloCor),shoe=M('#2a2238'),white=M('#f7f7f4'),black=M('#141218'),dark=M('#3a0f18');
-  const W0=c.corpo==='magro'?.86:c.corpo==='gordinho'?1.28:1,dress=c.roupa==='vestido',legH=.8;
-  const legs=[-1,1].map(sd=>{const gL=new T.Group();gL.position.set(sd*.12*W0,legH,0);body.add(gL);add(gL,BOX(dress?.11:.17,legH-.06,dress?.11:.19),dress?sk:pants,0,-(legH-.06)/2,0);add(gL,BOX(.19,.1,.32),shoe,0,-legH+.05,.06);return gL});
+  const fem=c.traco==='fem',W0=c.corpo==='magro'?.86:c.corpo==='gordinho'?1.28:1,dress=c.roupa==='vestido',legH=.8;
+  const sapato=fem?M(shadeHex(c.roupaCor,.7)):shoe;
+  const legs=[-1,1].map(sd=>{const gL=new T.Group();gL.position.set(sd*(fem?.1:.12)*W0,legH,0);body.add(gL);
+    const lw=dress?(fem?.09:.11):(fem?.14:.17);add(gL,BOX(lw,legH-.06,dress?lw:(fem?.15:.19)),dress?sk:pants,0,-(legH-.06)/2,0);
+    if(fem){add(gL,BOX(.14,.08,.24),sapato,0,-legH+.06,.05);add(gL,BOX(.05,.06,.05),sapato,0,-legH+.03,-.05)}else add(gL,BOX(.19,.1,.32),shoe,0,-legH+.05,.06);return gL});
   const torso=new T.Group();torso.position.y=legH;body.add(torso);
-  const tw=.48*W0,th=.62,td=.3*(c.corpo==='gordinho'?1.25:1);
-  add(torso,BOX(tw,th,td),top,0,th/2,0);
-  if(!dress)add(torso,BOX(tw*1.01,.12,td*1.01),pants,0,.02,0);
+  const tw=(fem?.4:.48)*W0,th=fem?.6:.62,td=(fem?.26:.3)*(c.corpo==='gordinho'?1.25:1);
+  if(fem){// cintura fina, ombros e quadril mais largos
+    add(torso,BOX(tw*.82,th*.5,td*.92),top,0,th*.3,0);add(torso,BOX(tw,th*.52,td),top,0,th*.74,0);
+    const bu=[-1,1].map(sd=>{const b=add(torso,ICO(.085*Math.min(W0,1.15),2),top,sd*tw*.2,th*.64,td*.3);b.scale.set(1.15,.8,.5)});
+    if(!dress)add(torso,BOX(tw*1.12,.16,td*1.08),pants,0,.03,0)}
+  else{add(torso,BOX(tw,th,td),top,0,th/2,0);if(!dress)add(torso,BOX(tw*1.01,.12,td*1.01),pants,0,.02,0)}
   if(c.corpo==='gordinho'){const b=add(torso,ICO(.27,1),top,0,.24,td*.2);b.scale.set(1.05,.95,.8)}
-  if(dress)add(torso,new T.CylinderGeometry(tw*.52,tw*1.0,.58,7),top,0,-.2,0);
+  if(dress)add(torso,new T.CylinderGeometry(tw*(fem?.44:.52),tw*(fem?1.15:1.0),fem?.62:.58,fem?12:7),top,0,fem?-.22:-.2,0);
   const fz=td/2+.006;
   if(c.roupa==='terno'||c.roupa==='camisa'){const tri=new T.Shape();tri.moveTo(-.11,0);tri.lineTo(.11,0);tri.lineTo(0,-.28);tri.closePath();const v=mesh(new T.ShapeGeometry(tri),c.roupa==='terno'?white:M(shadeHex(c.roupaCor,.75)),false);v.position.set(0,th,fz);torso.add(v);
     if(c.roupa==='terno'){const tie=add(torso,BOX(.05,.24,.012),M('#c0202a'),0,th-.14,fz+.006,false);}
@@ -692,7 +706,7 @@ function buildPessoa(c){
   if(c.roupa==='moletom')add(torso,BOX(tw*.6,.16,.02),M(shadeHex(c.roupaCor,.8)),0,.18,fz,false);
   if(c.estampa){const sm=c.roupa==='terno'||c.roupa==='camisa',tp=textPlane(c.estampa,c.estampaCor||'#fff',null,sm?.18:.34,sm?.1:.17,256,128);tp.position.set(sm?tw*.27:0,th*(sm?.66:.56),fz+.008);torso.add(tp)}
   const R=.2*c.cabeca;
-  add(torso,CYL(.07,.08,.14,6),sk,0,th+.05,0);
+  add(torso,fem?CYL(.055,.065,.14,8):CYL(.07,.08,.14,6),sk,0,th+.05,0);
   const FF=faceF(c),FW=faceWarp(FF),MY=mouthY(FF);
   const head=new T.Group();head.position.set(0,th+.07+R*1.02+R*((FF.sy||1)-1)*.8,0);torso.add(head);
   // cabeça com maxilar e queixo (mais estreita embaixo)
@@ -705,20 +719,26 @@ function buildPessoa(c){
     const nsd=M(shadeHex(c.pele,.45)),nz=P.nz||1,by=-P.H/2+((P.up||0)-(P.droop||0))*.5;[-1,1].forEach(sd=>{const n=add(nose,ICO(R*.042*nz,1),nsd,sd*R*P.tw*.85,R*(by+.03),R*P.kd*.62,false);n.scale.set(1.2,.45,1.3);n.rotation.x=-(P.show||.45)})}
   // olhos encaixados no rosto, com pálpebra de cima que pisca
   const lidM=M(c.pele),lashM=M('#2a1a14'),lids=[];
-  const eyes=[-1,1].map(sd=>{const eg=new T.Group();eg.position.set(sd*R*.38,R*.14,R*.85);head.add(eg);const w=add(eg,ICO(R*.25,2),white,0,0,0,false);w.scale.z=.6;// íris redonda (cor do olho), pupila preta e um brilhinho, virada para onde o personagem olha
+  const eyes=[-1,1].map(sd=>{const eg=new T.Group();eg.position.set(sd*R*.38,R*.14,R*.85);head.add(eg);const w=add(eg,ICO(R*.25,2),white,0,0,0,false);w.scale.z=.6;if(fem)eg.scale.setScalar(1.08);// íris redonda (cor do olho), pupila preta e um brilhinho, virada para onde o personagem olha
     const O=OLHAR[c.olhar]||OLHAR.centro,gx=O.vesgo?-sd*.42:O.gx,gy=O.gy,ir=new T.Group();ir.position.set(R*.25*Math.sin(gx),R*.25*Math.sin(gy)*.9,R*.15*Math.cos(gx)*Math.cos(gy));ir.rotation.set(-gy*.9,gx*1.2,0);eg.add(ir);
     const disc=(rad,m,z)=>{const d=add(ir,CYL(rad,rad,R*.012,28),m,0,0,z,false);d.rotation.x=Math.PI/2;return d};disc(R*.125,M(c.olhoCor||'#3a2416'),0);disc(R*.065,black,R*.006);add(ir,ICO(R*.028,1),M('#ffffff',{emissive:'#ffffff',emissiveIntensity:.5}),R*.04,R*.045,R*.014,false).scale.z=.3;
     const lg=new T.Group();lg.position.set(0,0,0);eg.add(lg);const lid=add(lg,new T.SphereGeometry(R*.275,16,8,0,Math.PI*2,0,.85),lidM,0,0,0,false);lid.scale.z=.7;
-    const lash=add(lg,new T.TorusGeometry(R*.275*Math.sin(.85),R*.03,4,16,Math.PI),lashM,0,R*.275*Math.cos(.85),0,false);lash.rotation.x=Math.PI/2;lash.scale.set(1,.7,1);
-    lg.userData.sd=sd;lids.push(lg);return eg});
+    const lr=R*.275*Math.sin(.85),ly=R*.275*Math.cos(.85);
+    const lash=add(lg,new T.TorusGeometry(lr,R*(fem?.048:.03),4,16,Math.PI),fem?M('#120a0a'):lashM,0,ly,0,false);lash.rotation.x=Math.PI/2;lash.scale.set(1,.7,1);
+    if(fem)[.1,.34,.6,.9].forEach((a,i)=>{const L=R*(.17-i*.02),cg=new T.Group();cg.position.set(sd*lr*Math.cos(a),ly,lr*Math.sin(a)*.7);cg.rotation.z=-sd*(1.15-i*.22);cg.rotation.x=.25;lg.add(cg);add(cg,new T.ConeGeometry(R*.022,L,4),M('#120a0a'),0,L/2,0,false)});
+    lg.userData.sd=sd;lg.userData.b=fem?-.42:0;lg.rotation.x=lg.userData.b;lids.push(lg);return eg});
   // sobrancelhas em arco
   const browM=(c.cabelo==='careca'&&c.barba==='nenhuma')?M(shadeHex(c.pele,.5)):hair;
-  const brows=[-1,1].map(sd=>{const b=new T.Group();b.position.set(sd*R*.38,R*.52,R*.93);head.add(b);const m=add(b,new T.TorusGeometry(R*.26,R*.05,4,8,Math.PI*.42),browM,0,-R*.24,0,false);m.rotation.z=Math.PI*.29;m.scale.z=1.4;return{b,sd}});
+  const brows=[-1,1].map(sd=>{const b=new T.Group();b.position.set(sd*R*.38,R*.52,R*.93);head.add(b);const m=fem?add(b,new T.TorusGeometry(R*.22,R*.026,4,10,Math.PI*.5),browM,0,-R*.17,0,false):add(b,new T.TorusGeometry(R*.26,R*.05,4,8,Math.PI*.42),browM,0,-R*.24,0,false);m.rotation.z=fem?Math.PI*.25:Math.PI*.29;m.scale.z=fem?1.1:1.4;return{b,sd}});
   // boca com lábios, dentes e curva de sorriso
   const mouth=new T.Group();mouth.position.set(0,-R*.47*MY,R*.93);mouth.scale.setScalar(R);head.add(mouth);
   const BS=BOCA[c.boca]||BOCA.natural,g0=mouthGeos(.12,0,BS.w||1,BS.ut,BS.bt);
   const mLip=add(mouth,g0.l,M(lipColor(c)),0,0,0,false),mDark=add(mouth,g0.d,M('#3a0f18'),0,0,.004,false),mTeeth=add(mouth,g0.t,white,0,0,.008,false);
   [mLip,mDark,mTeeth].forEach(m=>m.userData.shared=1);
+  if(c.brinco&&c.brinco!=='nenhum'){const ouro=M('#f2c230',{metalness:.5,roughness:.3});[-1,1].forEach(sd=>{const ex=FW(1,-.02,0)[0],x=sd*R*1.0*ex,y=-R*.24;
+    if(c.brinco==='bolinha')add(head,ICO(R*.065,1),ouro,x,y,R*.02,false);
+    else if(c.brinco==='argola'){const t=add(head,new T.TorusGeometry(R*.13,R*.022,6,18),ouro,x,y-R*.1,R*.0,false);t.rotation.y=Math.PI/2}
+    else{add(head,ICO(R*.04,1),ouro,x,y,R*.02,false);add(head,CYL(R*.012,R*.012,R*.16,4),ouro,x,y-R*.1,R*.02,false);add(head,ICO(R*.07,1),M(c.roupaCor),x,y-R*.22,R*.02,false)}})}
   const cheeks=[-1,1].map(sd=>{const k=add(head,ICO(R*.13,1),M('#ff7a8a'),sd*R*.58*FW(1,-.17,0)[0],-R*.18,R*.93,false);k.scale.z=.3;return k});
   const hm=g=>{const m=add(head,warpGeo(g,FW),hair);m.scale.set(R,R*1.08,R);return m};
   // barba cheia: começa na costeleta, desce pela bochecha deixando o rosto livre, tem volume e cai no queixo
@@ -774,7 +794,7 @@ function buildBicho(c){
   return{kind:'b',root,body,head,legsG,wings,eyes,mouth,mo,tears,R:.12}
 }
 const CH={};
-const VKEYS=['tipo','pele','cabeca','corpo','cabelo','cabeloCor','barba','bigode','oculos','nariz','rosto','boca','olhar','olhoCor','chapeu','chapeuCor','roupa','roupaCor','calcaCor','estampa','estampaCor'];
+const VKEYS=['tipo','traco','brinco','pele','cabeca','corpo','cabelo','cabeloCor','barba','bigode','oculos','nariz','rosto','boca','olhar','olhoCor','chapeu','chapeuCor','roupa','roupaCor','calcaCor','estampa','estampaCor'];
 function getCh(c){const sig=VKEYS.map(k=>c[k]).join('|');let e=CH[c.id];if(e&&e.sig===sig)return e.ch;if(e){scene.remove(e.ch.root);dispose(e.ch.root)}
   const ch=c.tipo==='pessoa'?buildPessoa(c):buildBicho(c);ch.root.userData.cid=c.id;scene.add(ch.root);CH[c.id]={sig,ch};return ch}
 /* ---------- fotos dos personagens (retrato 3D gerado no próprio app) ---------- */
@@ -846,7 +866,7 @@ function posePessoa(ch,c,r,t,dt){
   if(ch.mkey!==mk){ch.mkey=mk;const gg=mouthGeos(s,q,wk,bs.ut,bs.bt);ch.mDark.geometry=gg.d;ch.mLip.geometry=gg.l;ch.mTeeth.geometry=gg.t;ch.mTeeth.visible=q>=.2}
   ch.cheeks.forEach(k=>k.visible=emo==='feliz'||r.act==='rir');
   ch.eyes.forEach(e=>{const s=emo==='surpreso'?1.15:1;e.scale.set(s,ch.lids?s:(r.blink>0?.12:s),s)});
-  if(ch.lids)ch.lids.forEach(l=>{const sd=l.userData.sd;let rx=0,rz=0;if(emo==='bravo'){rx=.6;rz=-sd*.35}else if(emo==='triste'){rx=.45;rz=sd*.3}else if(emo==='surpreso')rx=-.3;else if(emo==='feliz'||r.act==='rir')rx=.35;if(r.blink>0)rx=1.75;l.rotation.x+= (rx-l.rotation.x)*(r.blink>0?1:.3);l.rotation.z+=(rz-l.rotation.z)*.3});
+  if(ch.lids)ch.lids.forEach(l=>{const sd=l.userData.sd;let rx=l.userData.b||0,rz=0;if(emo==='bravo'){rx=.6;rz=-sd*.35}else if(emo==='triste'){rx=.45;rz=sd*.3}else if(emo==='surpreso')rx=-.3;else if(emo==='feliz'||r.act==='rir')rx=.35;if(r.blink>0)rx=1.75;l.rotation.x+= (rx-l.rotation.x)*(r.blink>0?1:.3);l.rotation.z+=(rz-l.rotation.z)*.3});
   ch.tears.visible=r.act==='chorar';if(ch.tears.visible)ch.tears.position.y=-((t*1.4)%1)*R*.9;
   return P.spin}
 function poseBicho(ch,c,r,t,dt){
@@ -878,7 +898,7 @@ let S={v:1,chars:[],cenas:[],cur:0,legenda:true,nomes:true},sel=null,RT={},speak
 let uid=Date.now();const nid=p=>p+(uid++).toString(36);
 const byId=id=>S.chars.find(c=>c.id===id);
 const cenaAt=()=>S.cenas[Math.min(S.cur,S.cenas.length-1)];
-function mkChar(o){const bug=o.tipo&&o.tipo!=='pessoa';const c=Object.assign({bigode:'nenhum',rosto:'redondo',boca:'natural',olhar:'centro',olhoCor:'#3a2416',id:nid('c'),tipo:'pessoa',nome:'Personagem',pele:SKINS[1],cabeca:1.35,corpo:'normal',cabelo:'curto',cabeloCor:'#3b2416',barba:'nenhuma',oculos:'nenhum',nariz:'normal',chapeu:'nenhum',chapeuCor:'#d6303c',roupa:'camiseta',roupaCor:'#3c7ce0',calcaCor:'#2d3047',estampa:'',estampaCor:'#ffffff',mic:false,alt:1,voz:'rounded',ritmo:bug?1.2:1},o);if(!('bigode' in o)){if(['cheia','cavanhaque','bigode'].includes(c.barba))c.bigode='classico';if(c.barba==='bigode')c.barba='nenhuma'}if(!BARBA[c.barba])c.barba='nenhuma';return c}
+function mkChar(o){const bug=o.tipo&&o.tipo!=='pessoa';const c=Object.assign({bigode:'nenhum',rosto:'redondo',boca:'natural',olhar:'centro',olhoCor:'#3a2416',id:nid('c'),tipo:'pessoa',nome:'Personagem',pele:SKINS[1],cabeca:1.35,corpo:'normal',cabelo:'curto',cabeloCor:'#3b2416',barba:'nenhuma',oculos:'nenhum',traco:'masc',brinco:'nenhum',nariz:'normal',chapeu:'nenhum',chapeuCor:'#d6303c',roupa:'camiseta',roupaCor:'#3c7ce0',calcaCor:'#2d3047',estampa:'',estampaCor:'#ffffff',mic:false,alt:1,voz:'rounded',ritmo:bug?1.2:1},o);if(!('bigode' in o)){if(['cheia','cavanhaque','bigode'].includes(c.barba))c.bigode='classico';if(c.barba==='bigode')c.barba='nenhuma'}if(!BARBA[c.barba])c.barba='nenhuma';return c}
 function mkCena(o){if(o.cen&&!CEN[o.cen]){const n=CEN_ANTIGO[o.cen]||'casa',v=CEN[n];o=Object.assign({},o,{cen:n,cor1:v.c[0],cor2:v.c[1],cor3:v.c[2],texto:v.texto})}const base=CEN[o.cen||'casa'];return Object.assign({id:nid('s'),nome:'Nova cena',cen:'casa',cor1:base.c[0],cor2:base.c[1],cor3:base.c[2],texto:base.texto,itens:[],obj:'nenhum',plateia:false,platCor:'#d6303c',platEst:'',cam:'auto',titulo:'',faixa:'',elenco:{},falas:[]},o)}
 function mkRT(p){return{x:p.x,target:null,walking:false,ph:0,act:'',at:0,emo:'neutro',talk:false,mouth:0,blink:0,bt:1+Math.random()*3,fell:false,seed:Math.random()*6,onArrive:null}}
 function rtGet(id,p){return RT[id]||(RT[id]=mkRT(p))}
@@ -894,7 +914,7 @@ function cenaVazia(n){return mkCena({nome:'Cena '+n,cen:'casa'})}
 
 /* ---------- interface ---------- */
 const opts=(arr,v)=>arr.map(([k,n])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(n)}</option>`).join('');
-[['f-tipo',TIPOS],['f-corpo',CORPOS],['f-cabelo',CABELOS],['f-barba',BARBAS],['f-bigode',BIGODES],['f-oculos',OCULOS],['f-nariz',NARIZES],['f-rosto',ROSTOS],['f-boca',BOCAS],['f-olhar',OLHARES],['f-olhoCor',CORES_OLHO],['f-chapeu',CHAPEUS],['f-roupa',ROUPAS],['f-voz',VOZES],['c-obj',OBJS],['c-cam',CAMS]].forEach(([id,a])=>$(id).innerHTML=opts(a));
+[['f-tipo',TIPOS],['f-corpo',CORPOS],['f-cabelo',CABELOS],['f-barba',BARBAS],['f-bigode',BIGODES],['f-oculos',OCULOS],['f-traco',TRACOS],['f-brinco',BRINCOS],['f-nariz',NARIZES],['f-rosto',ROSTOS],['f-boca',BOCAS],['f-olhar',OLHARES],['f-olhoCor',CORES_OLHO],['f-chapeu',CHAPEUS],['f-roupa',ROUPAS],['f-voz',VOZES],['c-obj',OBJS],['c-cam',CAMS]].forEach(([id,a])=>$(id).innerHTML=opts(a));
 function renderCenaChips(){const h=S.cenas.map((c,i)=>`<button data-cena="${i}" aria-pressed="${i===S.cur}">${i+1}. ${esc(c.nome)}</button>`).join('');$('cenaChips').innerHTML=h;$('cenaChips2').innerHTML=h;}
 function renderCena(){const c=cenaAt();
   ['nome','cor1','cor2','cor3','obj','cam','titulo','faixa'].forEach(k=>$('c-'+k).value=c[k]??'');renderElLib();renderElCena();$('c-plateia').checked=!!c.plateia;
@@ -913,7 +933,12 @@ function renderQuem(){const c=cenaAt(),ids=Object.keys(c.elenco).filter(byId),fo
   $('quem').innerHTML=(ids.length?cards:'<p class="dica">Ninguém nesta cena ainda. Escolha abaixo quem entra.</p>')+
     `<h3 class="sec">Colocar na cena</h3>`+(fora.length?(cheio?`<p class="dica">Esta cena já tem ${CENA_MAX} personagens, o máximo. Tire alguém para colocar outro.</p>`:'')+`<div class="ellib">${fora.map(ch=>`<button class="cfoto" data-qadd="${ch.id}"${cheio?' disabled':''}>${fotoHTML(ch)}<span>+ ${esc(ch.nome)}</span></button>`).join('')}</div>`:'<p class="dica">Todos os seus personagens já estão na cena. Crie outros na aba Personagens.</p>')}
 const CHAR_MAX=100;
-function renderCharChips(){$('charChips').innerHTML=S.chars.map(c=>`<button class="cfoto" data-sel="${c.id}" aria-pressed="${c.id===sel}">${fotoHTML(c)}<span>${esc(c.nome)}</span></button>`).join('');$('delChar').disabled=S.chars.length<2;$('addChar').disabled=S.chars.length>=CHAR_MAX}
+const ANTIGAS=['Maria','Ana','Márcia','Juliana','Fernanda','Francisca','Patrícia','Júlia','Rita','Camila','Sandra','Joana'];
+let delSel=null,delT=0;
+function renderDel(){const on=!!delSel;$('delBar').hidden=!on;$('delVarios').hidden=on;$('charChips').classList.toggle('apagando',on);if(!on)return;
+  const n=delSel.size,ant=S.chars.filter(c=>ANTIGAS.includes(c.nome.replace(/ \d+$/,'')));$('delAntigas').hidden=!ant.length;$('delAntigas').textContent='Marcar as mulheres antigas ('+ant.length+')';
+  const todos=n>=S.chars.length;$('delOk').disabled=!n||todos;$('delOk').textContent=todos?'Deixe pelo menos um':Date.now()-delT<3000?'Toque de novo para apagar '+n:'Apagar marcados ('+n+')'}
+function renderCharChips(){$('charChips').innerHTML=S.chars.map(c=>`<button class="cfoto${delSel&&delSel.has(c.id)?' marcado':''}" data-sel="${c.id}" aria-pressed="${c.id===sel}">${fotoHTML(c)}<span>${esc(c.nome)}</span></button>`).join('');$('delChar').disabled=S.chars.length<2;$('delVarios').disabled=S.chars.length<2;$('addChar').disabled=S.chars.length>=CHAR_MAX;renderDel();renderProntos()}
 /* ---------- o que combina com cada formato de rosto ----------
    Regras de visagismo: rosto redondo pede volume em cima e linhas que alongam; comprido pede franja e volume dos lados;
    quadrado pede ondas e pontas suaves; coração/triângulo invertido pede volume embaixo; triângulo (pera) pede volume em cima. */
@@ -981,19 +1006,19 @@ const PRONTOS=[
   {g:'h',nome:'Marcos',pele:SKINS[4],rosto:'oval',cabelo:'black',cabeloCor:'#1a1210',barba:'cavanhaque',nariz:'largo',boca:'carnuda',olhoCor:'#3a2416',roupa:'regata',roupaCor:'#27a35a',calcaCor:'#2d3047',voz:'rounded',alt:1.06},
   {g:'h',nome:'Rafael',pele:SKINS[1],rosto:'oval',cabelo:'ondulado',cabeloCor:'#5a3520',barba:'curta',nariz:'normal',boca:'natural',olhoCor:'#4f8a45',roupa:'camisa',roupaCor:'#8fd0f5',calcaCor:'#3a3a3a',voz:'buttery'},
   {g:'h',nome:'Miguel',pele:SKINS[3],rosto:'oval',cabelo:'arrepiado',cabeloCor:'#2a1a10',nariz:'pequeno',boca:'sorriso',olhoCor:'#3a2416',roupa:'camiseta',roupaCor:'#e2302f',calcaCor:'#3c5a8a',voz:'airy',ritmo:1.2,alt:.82,cabeca:1.55,corpo:'magro'},
-  // mulheres
-  {g:'m',nome:'Maria',pele:SKINS[1],rosto:'redondo',cabelo:'coque',cabeloCor:'#9a9a9a',nariz:'arrebitado',boca:'batom',olhoCor:'#3a2416',oculos:'redondo',roupa:'vestido',roupaCor:'#8e44ad',calcaCor:'#2d3047',voz:'glassy',corpo:'gordinho',alt:.95,cabeca:1.45},
-  {g:'m',nome:'Ana',pele:SKINS[2],rosto:'oval',cabelo:'longolado',cabeloCor:'#2a1a12',nariz:'pequeno',boca:'rosada',olhoCor:'#7a4a22',roupa:'regata',roupaCor:'#2fb6c4',calcaCor:'#3c5a8a',voz:'airy',ritmo:1.1,corpo:'magro'},
-  {g:'m',nome:'Márcia',pele:SKINS[0],rosto:'quadrado',cabelo:'chanelvirado',cabeloCor:'#a0401e',nariz:'normal',boca:'batom',olhoCor:'#4f8a45',roupa:'camisa',roupaCor:'#e8e8e8',calcaCor:'#1d2340',voz:'glassy',alt:1.02},
-  {g:'m',nome:'Juliana',pele:SKINS[4],rosto:'coracao',cabelo:'chanelfranja',cabeloCor:'#141010',nariz:'arrebitado',boca:'carnuda',olhoCor:'#3a2416',roupa:'vestido',roupaCor:'#e2484f',calcaCor:'#2d3047',voz:'airy',corpo:'magro'},
-  {g:'m',nome:'Fernanda',pele:SKINS[3],rosto:'retangular',cabelo:'cacheado',cabeloCor:'#3a2414',nariz:'grande',boca:'larga',olhoCor:'#9a7a3a',roupa:'camiseta',roupaCor:'#f39a2f',calcaCor:'#2d3047',estampa:'UAU',voz:'rounded',ritmo:1.1,alt:1.04},
-  {g:'m',nome:'Francisca',pele:SKINS[5],rosto:'triangulo',cabelo:'black',cabeloCor:'#1a1210',nariz:'largo',boca:'sorriso',olhoCor:'#3a2416',roupa:'vestido',roupaCor:'#f2c230',calcaCor:'#2d3047',voz:'rounded',corpo:'gordinho',cabeca:1.45},
-  {g:'m',nome:'Patrícia',pele:SKINS[0],rosto:'diamante',cabelo:'longofranja',cabeloCor:'#e0c070',nariz:'fino',boca:'rosada',olhoCor:'#3f7fc0',roupa:'regata',roupaCor:'#e8459a',calcaCor:'#f4f4f4',voz:'glassy',ritmo:1.1,corpo:'magro',alt:1.03},
-  {g:'m',nome:'Júlia',pele:SKINS[1],rosto:'trinv',cabelo:'chiquinha',cabeloCor:'#b5522a',nariz:'bolinha',boca:'sorriso',olhoCor:'#4f8a45',roupa:'camiseta',roupaCor:'#3c7ce0',calcaCor:'#2d3047',chapeuCor:'#f2c230',voz:'airy',ritmo:1.2,alt:.88,cabeca:1.5}
-  ,{g:'m',nome:'Rita',pele:SKINS[2],rosto:'oval',cabelo:'coquealto',cabeloCor:'#d8d8d8',nariz:'normal',boca:'batom',olhoCor:'#3a2416',oculos:'redondo',roupa:'vestido',roupaCor:'#3f8f5a',calcaCor:'#2d3047',voz:'glassy',ritmo:.9,alt:.93},
-  {g:'m',nome:'Camila',pele:SKINS[0],rosto:'oval',cabelo:'longo',cabeloCor:'#6b3a1e',nariz:'pequeno',boca:'rosada',olhoCor:'#3f7fc0',roupa:'camiseta',roupaCor:'#c98bd6',calcaCor:'#3c5a8a',voz:'airy',ritmo:1.1,corpo:'magro'},
-  {g:'m',nome:'Sandra',pele:SKINS[4],rosto:'oval',cabelo:'cacheado',cabeloCor:'#2a1a12',nariz:'largo',boca:'carnuda',olhoCor:'#3a2416',roupa:'vestido',roupaCor:'#f39a2f',calcaCor:'#2d3047',voz:'rounded',alt:1.02},
-  {g:'m',nome:'Joana',pele:SKINS[1],rosto:'oval',cabelo:'rabo',cabeloCor:'#e0c070',nariz:'arrebitado',boca:'sorriso',olhoCor:'#4f8a45',roupa:'moletom',roupaCor:'#e8459a',calcaCor:'#2d3047',voz:'glassy',ritmo:1.15,corpo:'magro',alt:.97}
+  // mulheres (traços femininos: cílios, sobrancelha fina, cintura e brincos)
+  {g:'m',nome:'Sofia',traco:'fem',cabeca:1.38,pele:SKINS[1],rosto:'oval',cabelo:'longo',cabeloCor:'#6b3a1e',nariz:'pequeno',boca:'rosada',olhoCor:'#7a4a22',brinco:'bolinha',roupa:'vestido',roupaCor:'#e8459a',calcaCor:'#2d3047',voz:'airy',ritmo:1.05,corpo:'magro'},
+  {g:'m',nome:'Laura',traco:'fem',cabeca:1.38,pele:SKINS[0],rosto:'oval',cabelo:'longofranja',cabeloCor:'#e0c070',nariz:'arrebitado',boca:'batom',olhoCor:'#3f7fc0',brinco:'argola',roupa:'regata',roupaCor:'#2fb6c4',calcaCor:'#f4f4f4',voz:'glassy',ritmo:1.1,corpo:'magro'},
+  {g:'m',nome:'Helena',traco:'fem',cabeca:1.38,pele:SKINS[3],rosto:'oval',cabelo:'cacheado',cabeloCor:'#2a1a12',nariz:'pequeno',boca:'carnuda',olhoCor:'#3a2416',brinco:'argola',roupa:'vestido',roupaCor:'#f2c230',calcaCor:'#2d3047',voz:'rounded'},
+  {g:'m',nome:'Alice',traco:'fem',cabeca:1.38,pele:SKINS[1],rosto:'coracao',cabelo:'chiquinha',cabeloCor:'#b5522a',nariz:'arrebitado',boca:'rosada',olhoCor:'#4f8a45',roupa:'camiseta',roupaCor:'#c98bd6',calcaCor:'#3c5a8a',voz:'airy',ritmo:1.2,alt:.86,cabeca:1.5,corpo:'magro'},
+  {g:'m',nome:'Clara',traco:'fem',cabeca:1.38,pele:SKINS[0],rosto:'oval',cabelo:'rabo',cabeloCor:'#3b2416',nariz:'fino',boca:'rosada',olhoCor:'#7a4a22',brinco:'bolinha',roupa:'moletom',roupaCor:'#8fd0f5',calcaCor:'#2d3047',voz:'glassy',ritmo:1.1,corpo:'magro'},
+  {g:'m',nome:'Beatriz',traco:'fem',cabeca:1.38,pele:SKINS[4],rosto:'oval',cabelo:'black',cabeloCor:'#1a1210',nariz:'largo',boca:'batom',olhoCor:'#3a2416',brinco:'argola',roupa:'vestido',roupaCor:'#e2302f',calcaCor:'#2d3047',voz:'rounded',alt:1.03},
+  {g:'m',nome:'Larissa',traco:'fem',cabeca:1.38,pele:SKINS[2],rosto:'coracao',cabelo:'chanelfranja',cabeloCor:'#141010',nariz:'pequeno',boca:'batom',olhoCor:'#3a2416',brinco:'pingente',roupa:'camisa',roupaCor:'#ffffff',calcaCor:'#1d2340',voz:'glassy',corpo:'magro'},
+  {g:'m',nome:'Carla',traco:'fem',cabeca:1.38,pele:SKINS[2],rosto:'oval',cabelo:'longolado',cabeloCor:'#5a3520',nariz:'normal',boca:'rosada',olhoCor:'#9a7a3a',brinco:'bolinha',roupa:'regata',roupaCor:'#27a35a',calcaCor:'#3c5a8a',voz:'airy',ritmo:1.05},
+  {g:'m',nome:'Renata',traco:'fem',cabeca:1.38,pele:SKINS[1],rosto:'oval',cabelo:'coquealto',cabeloCor:'#a0401e',nariz:'fino',boca:'batom',olhoCor:'#4f8a45',oculos:'redondo',brinco:'pingente',roupa:'terno',roupaCor:'#6a4c93',calcaCor:'#6a4c93',voz:'glassy',alt:1.02},
+  {g:'m',nome:'Luana',traco:'fem',cabeca:1.38,pele:SKINS[3],rosto:'oval',cabelo:'ondulado',cabeloCor:'#2a1a12',nariz:'arrebitado',boca:'carnuda',olhoCor:'#7a4a22',brinco:'argola',roupa:'regata',roupaCor:'#f39a2f',calcaCor:'#f4f4f4',voz:'rounded',ritmo:1.1,corpo:'magro'},
+  {g:'m',nome:'Bruna',traco:'fem',cabeca:1.38,pele:SKINS[5],rosto:'oval',cabelo:'rabolado',cabeloCor:'#1a1210',nariz:'largo',boca:'rosada',olhoCor:'#3a2416',brinco:'bolinha',roupa:'vestido',roupaCor:'#3c7ce0',calcaCor:'#2d3047',voz:'airy',corpo:'gordinho'},
+  {g:'m',nome:'Gabriela',traco:'fem',cabeca:1.38,pele:SKINS[0],rosto:'coracao',cabelo:'chanelvirado',cabeloCor:'#e0c070',nariz:'arrebitado',boca:'batom',olhoCor:'#3f7fc0',brinco:'pingente',roupa:'camiseta',roupaCor:'#e8459a',calcaCor:'#1d2340',estampa:'UAU',estampaCor:'#ffffff',voz:'glassy',ritmo:1.15}
 ].map(p=>Object.assign({},P0,p));
 const descPronto=p=>[(ROSTO[p.rosto]||{}).n,(HAIRS[p.cabelo]||{}).n,p.barba!=='nenhuma'?'barba '+((BARBA[p.barba]||{}).n||'').toLowerCase():'',p.bigode!=='nenhum'?'bigode '+((BIGODE[p.bigode]||{}).n||'').toLowerCase():'',p.oculos!=='nenhum'?'óculos':''].filter(Boolean).join(' · ');
 let prontoG='h';
@@ -1013,7 +1038,7 @@ $('prontos').addEventListener('click',e=>{const b=e.target.closest('[data-pronto
   sel=c.id;renderAll();save();$('prontoMsg').textContent=`${nome} entrou nos seus personagens. Dá para mudar tudo nele abaixo. Para usar numa cena, vá em Cenas, 🧍 Personagens.`});
 renderProntos();
 function renderForm(){const c=byId(sel);if(!c)return;renderFiltros(c);
-  ['tipo','nome','cabeca','corpo','cabelo','cabeloCor','barba','bigode','oculos','nariz','rosto','boca','olhar','olhoCor','chapeu','chapeuCor','roupa','roupaCor','calcaCor','estampa','estampaCor','alt','voz','ritmo'].forEach(k=>$('f-'+k).value=c[k]);$('f-mic').checked=!!c.mic;
+  ['tipo','traco','brinco','nome','cabeca','corpo','cabelo','cabeloCor','barba','bigode','oculos','nariz','rosto','boca','olhar','olhoCor','chapeu','chapeuCor','roupa','roupaCor','calcaCor','estampa','estampaCor','alt','voz','ritmo'].forEach(k=>$('f-'+k).value=c[k]);$('f-mic').checked=!!c.mic;
   $('f-pele').innerHTML=SKINS.map(s=>`<button data-skin="${s}" aria-label="Tom de pele" aria-pressed="${c.pele===s}" style="background:${s}"></button>`).join('');
   const bug=c.tipo!=='pessoa';document.querySelectorAll('#cform .pp').forEach(e=>e.hidden=bug);
   document.querySelectorAll('#ctabs [data-cg]').forEach(b=>b.hidden=bug&&['corpo','rosto','olhos','cabelo','barba','acessorios'].includes(b.dataset.cg));if(bug&&!['basico','roupa','voz'].includes($('cform').dataset.g))showCg('basico');$('corLb').textContent=bug?'Cor do bicho':'Cor da roupa'}
@@ -1167,7 +1192,7 @@ function syncItens(c){if(!setG)return;const wz=WALLZ[c.cen]??-4,map={};(c.itens|
 const elSig=c=>(c.itens||[]).map(it=>it.id+it.t+(it.cor||'')+(it.txt??'')).join(',');
 let resetArm=0;$('reset').onclick=()=>{if(playing)return;if(Date.now()-resetArm>3000){resetArm=Date.now();$('reset').textContent='Isso apaga todas as cenas. Toque de novo';setTimeout(()=>$('reset').textContent='Apagar todas as cenas',3000);return}S.cenas=[cenaVazia(1)];S.cur=0;RT={};$('reset').textContent='Apagar todas as cenas';renderAll();save()};
 
-$('charChips').addEventListener('click',e=>{const b=e.target.closest('[data-sel]');if(!b)return;sel=b.dataset.sel;renderCharChips();renderForm()});
+$('charChips').addEventListener('click',e=>{const b=e.target.closest('[data-sel]');if(!b)return;if(delSel){const id=b.dataset.sel;delSel.has(id)?delSel.delete(id):delSel.add(id);delT=0;renderCharChips();return}sel=b.dataset.sel;renderCharChips();renderForm()});
 $('f-pele').addEventListener('click',e=>{const b=e.target.closest('[data-skin]');if(!b)return;byId(sel).pele=b.dataset.skin;renderForm();save()});
 function showCg(k){$('cform').dataset.g=k;document.querySelectorAll('#ctabs [data-cg]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cg===k))}
 $('ctabs').addEventListener('click',e=>{const b=e.target.closest('[data-cg]');if(b)showCg(b.dataset.cg)});
@@ -1178,6 +1203,12 @@ $('cform').addEventListener('input',e=>{const c=byId(sel);if(!c||!e.target.id.st
 $('o-todas').addEventListener('change',e=>{e.stopPropagation();S.todasOpcoes=e.target.checked;const c=byId(sel);if(c)renderFiltros(c);save()});
 $('addChar').onclick=()=>{const n=S.chars.length;const c=mkChar({nome:'Personagem '+(n+1),pele:SKINS[(n*2+1)%6],roupaCor:['#9b59d0','#2fb6c4','#e2484f','#f39a2f'][n%4],cabelo:['curto','longo','cacheado','topete'][n%4],voz:VOZES[n%4][0]});S.chars.push(c);sel=c.id;renderAll();save()};
 $('dupChar').onclick=()=>{const o=byId(sel);if(!o)return;const c=Object.assign({},o,{id:nid('c'),nome:o.nome+' 2'});S.chars.push(c);sel=c.id;renderCharChips();renderForm();renderQuem();save()};
+$('delVarios').onclick=()=>{if(playing)return;delSel=new Set();delT=0;renderCharChips()};
+$('delCancel').onclick=()=>{delSel=null;renderCharChips()};
+$('delAntigas').onclick=()=>{S.chars.forEach(c=>{if(ANTIGAS.includes(c.nome.replace(/ \d+$/,'')))delSel.add(c.id)});delT=0;renderCharChips()};
+$('delOk').onclick=()=>{if(!delSel||!delSel.size||delSel.size>=S.chars.length)return;if(Date.now()-delT>3000){delT=Date.now();renderDel();setTimeout(()=>{if(delSel)renderDel()},3100);return}
+  const ids=[...delSel];S.chars=S.chars.filter(c=>!delSel.has(c.id));S.cenas.forEach(s=>{ids.forEach(id=>{delete s.elenco[id]});s.falas=s.falas.filter(l=>!delSel.has(l.c))});ids.forEach(id=>{dropCh(id);delete RT[id]});
+  if(!byId(sel))sel=S.chars[0].id;delSel=null;renderAll();save()};
 let delC=0;$('delChar').onclick=()=>{if(playing||S.chars.length<2)return;if(Date.now()-delC>3000){delC=Date.now();$('delChar').textContent='Toque de novo para remover';setTimeout(()=>$('delChar').textContent='Remover',3000);return}
   S.chars=S.chars.filter(c=>c.id!==sel);S.cenas.forEach(s=>{delete s.elenco[sel];s.falas=s.falas.filter(l=>l.c!==sel)});dropCh(sel);delete RT[sel];sel=S.chars[0].id;$('delChar').textContent='Remover';renderAll();save()};
 $('ouvir').onclick=async()=>{const c=byId(sel);if(!c||playing)return;speakingId=c.id;curText='Oi, eu sou '+c.nome+'!';const p=cenaAt().elenco[c.id];if(p){const r=rtGet(c.id,p);r.talk=true;await say(curText,c);r.talk=false}else await say(curText,c);speakingId=null;curText=''};
