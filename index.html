@@ -342,7 +342,7 @@ const PLAT=[['calma','Plateia quieta'],['aplaude','Plateia aplaude'],['comemora'
 const VOZES=[['buttery','Grave e macia'],['rounded','Calorosa'],['airy','Leve'],['glassy','Aguda']];
 const HAIRS={
   careca:{n:'Careca'},curto:{n:'Curto liso',len:'curto'},arrepiado:{n:'Curto arrepiado',len:'curto',tex:'espetado'},repartido:{n:'Repartido de lado',len:'curto',quiff:.3},topete:{n:'Topete',len:'curto',quiff:0},
-  tigela:{n:'Tigelinha (franja reta)',len:'curto',fr:'reta',th:.1},franjalado:{n:'Curto com franja de lado',len:'curto',fr:'lateral'},desfiado:{n:'Desfiado',len:'curto',fr:'desfiada',bump:.05},baguncado:{n:'Bagunçado',len:'curto',tex:'baguncado',fr:'desfiada'},ondulado:{n:'Curto ondulado',len:'curto',tex:'ondulado'},
+  tigela:{n:'Tigelinha (franja reta)',len:'curto',fr:'reta',th:.1},franjalado:{n:'Curto com franja de lado',len:'curto',fr:'lateral'},desfiado:{n:'Desfiado',len:'curto',fr:'desfiada',bump:.015},baguncado:{n:'Bagunçado',len:'curto',tex:'baguncado',fr:'desfiada'},ondulado:{n:'Curto ondulado',len:'curto',tex:'ondulado'},
   chanel:{n:'Chanel liso',len:'chanel',fr:'partida'},chanelfranja:{n:'Chanel com franja',len:'chanel',fr:'reta'},chanelvirado:{n:'Chanel de pontas viradas',len:'chanel',fr:'lateral',flip:1},chanellado:{n:'Chanel com franja de lado',len:'chanel',fr:'lateral'},
   medio:{n:'Médio ondulado',len:'medio',tex:'ondulado',fr:'partida'},longo:{n:'Longo liso',len:'longo',fr:'partida'},longofranja:{n:'Longo com franja',len:'longo',fr:'reta'},longolado:{n:'Longo com franja de lado',len:'longo',fr:'lateral'},
   rabo:{n:'Rabo de cavalo',len:'preso',extra:'rabo'},rabolado:{n:'Rabo de lado',len:'preso',fr:'lateral',extra:'rabolado'},chiquinha:{n:'Maria-chiquinha',len:'preso',fr:'reta',extra:'chiquinha'},coque:{n:'Coque',len:'preso',extra:'coque'},coquealto:{n:'Coque alto com franja',len:'preso',fr:'desfiada',extra:'coquealto'},
@@ -671,7 +671,7 @@ function crowdAnim(t,dt){
 /* ---------- cabelos por partes ---------- */
 // altura da franja na testa, conforme o tipo (x vai da esquerda à direita do rosto)
 // tudo termina logo acima da sobrancelha
-function frontY(fr,x){switch(fr){case 'reta':return .57;case 'lateral':return .55+.2*sstep(-.6,.6,x);case 'desfiada':return .57+.05*Math.abs(Math.sin(x*9));case 'partida':return .56+.2*Math.exp(-x*x/.02);case 'longa':return .1+.47*sstep(-1,-.62,x);default:return .6}}
+function frontY(fr,x){switch(fr){case 'reta':return .57;case 'lateral':return .55+.2*sstep(-.6,.6,x);case 'desfiada':return .57+.03*Math.cos(x*4);case 'partida':return .58+.13*Math.exp(-x*x/.1);case 'longa':return .1+.47*sstep(-1,-.62,x);default:return .6}}
 // mecha lisa e arredondada (rabo, maria-chiquinha, cabelo sobre o ombro): um tubo só, mais fino na ponta
 function tuboLiso(pts,r0,r1,R){const C=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0]*R,p[1]*R,p[2]*R))),ts=36,rs=16,g=new T.TubeGeometry(C,ts,1,rs,false),p=g.attributes.position,v=new T.Vector3(),cc=new T.Vector3();
   const rad=t=>R*lerp(r0,r1,t)*(t>.8?lerp(1,.45,(t-.8)/.2):1);
@@ -687,26 +687,26 @@ function buildHair(head,c,R,hair,hat,hm){
   if(tex==='cacheado'){th=.28;bump=.08}
   if(tex==='black'){th=.55;bump=.1;bf=3}
   const curly=tex==='cacheado'||tex==='black';
-  const lisoN=!!H.liso,franja=!!fr&&!curly&&!lisoN;
+  const lisoN=!!H.liso,franja=!!fr&&!curly&&!lisoN,suave=!curly;
   const fyF=x=>frontY(fr,x)+(franja?.1:0);
   const ch=len==='chanel';
   // nos lisos o cabelo termina onde o corte arredonda (sem sobra amassada embaixo)
-  const cb=(H.cut??-.92)-.06,sdE=lisoN&&ch?Math.max(sd,cb-(H.bico||0)):sd,bkE=lisoN&&ch?Math.max(bk,cb):bk;
+  const cb=(H.cut??-.92)-.06,sdE=suave&&ch?Math.max(sd,cb-(H.bico||0)):sd,bkE=suave&&ch?Math.max(bk,cb):bk;
   const hl=(x,a)=>a<1.5?lerp(fyF(x),sdE,sstep(ch?.6:.35,ch?1.05:1.45,a)):lerp(sdE,bkE,sstep(1.6,2.6,a));
   const q=H.quiff;
-  hm((lisoN?(f,p)=>shell(f,p,150,112,.97):shell)((x,y,z,a)=>{const h=hl(x,a)+((franja&&a<1.1)||lisoN?0:.012*n3(x*3,0,z*3));if(y<h||(hat&&y>.3))return null;
+  hm((suave?(f,p)=>shell(f,p,150,112,.97):shell)((x,y,z,a)=>{const h=hl(x,a)+((franja&&a<1.1)||suave?0:.012*n3(x*3,0,z*3));if(y<h||(hat&&y>.3))return null;
     let t=th+bump*n3(x*bf,y*bf,z*bf)+(hat?0:.05*Math.max(0,y));
     if(fr&&a<.75&&y<.8)t+=.065*(1-sstep(.5,.8,y));
-    if(q===0)t+=.2*Math.exp(-a*a/.6)*sstep(.3,.75,y);
-    else if(q)t+=.17*Math.exp(-(x-q)*(x-q)/.07)*sstep(.35,.8,y)*(z>-.2?1:.3);
-    if(lisoN)t=.004+(t-.004)*Math.sqrt(sstep(h,h+.16,y));
+    const polo=1-sstep(.8,.97,y);if(q===0)t+=.2*Math.exp(-a*a/.6)*sstep(.3,.75,y)*polo+.05*(1-polo);
+    else if(q)t+=.17*Math.exp(-(x-q)*(x-q)/.07)*sstep(.35,.8,y)*(z>-.2?1:.3)*polo+.04*(1-polo);
+    if(suave)t=.004+(t-.004)*Math.sqrt(sstep(h,h+.16,y));
     return hat?Math.min(t,.06):t},
     ch?(v,a)=>{const vol=H.vol??.3,an=Math.atan2(v.x,v.z);
       let k=H.redondo?1+vol*Math.exp(-(((v.y+.05)/.6)**2)):1+vol*sstep(.15,-.85,v.y);
       k+=(H.flip?.2*sstep(-.6,-.9,v.y):0)-(H.dentro||0)*sstep((H.cut??-.92)+.35,(H.cut??-.92),v.y);
       if(H.onda&&!lisoN)k*=1+H.onda*Math.sin(an*(H.fq||8))*sstep(.35,-.35,v.y);
       v.x*=k;v.z*=k;const cut=(H.cut??-.92)-(H.bico||0)*sstep(-.3,.9,v.z)+(lisoN?0:(H.pontas||0)*Math.abs(Math.sin(an*6)));
-      if(lisoN){const b=.3,yy=v.y;if(yy<cut+b){const d=cut+b-yy;v.y=cut+b-b*Math.tanh(d/b);const f=sstep(cut+b,cut-.1,yy);v.x*=1-.14*f;v.z*=1-.14*f}}
+      if(suave){const b=.3,yy=v.y;if(yy<cut+b){const d=cut+b-yy;v.y=cut+b-b*Math.tanh(d/b);const f=sstep(cut+b,cut-.1,yy);v.x*=1-.14*f;v.z*=1-.14*f}}
       else if(v.y<cut)v.y=cut}:null));
   // franja: uma peça só, lisa, de uma camada, com a ponta arredondada
   if(franja){const yT=hat?.3:.97,TM=1.22,nu=48,nv=14,nr=9,pos=[],idx=[],tB=.13,tIn=.07;
@@ -720,17 +720,17 @@ function buildHair(head,c,R,hair,hat,hm){
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);hm(g)}
   const tie=c.chapeuCor||'#e8459a';
   // cabelo que cai pelas costas (médio e longo)
-  if(len==='medio'||len==='longo'||H.nuca){const hh=H.hh||(len==='longo'?2.3:1.45),rb=H.rb||(len==='longo'?1.3:1.22),wv=lisoN?0:tex==='ondulado'?.06:.025,ab=H.nuca?1.9:.95,on=H.onda||0;
+  if(len==='medio'||len==='longo'||H.nuca){const hh=H.hh||(len==='longo'?2.3:1.45),rb=H.rb||(len==='longo'?1.3:1.22),wv=suave?0:tex==='ondulado'?.06:.025,ab=H.nuca?1.9:.95,on=H.onda||0;
     const cg=new T.CylinderGeometry(1.06,rb,hh,28,16,true,ab,Math.PI*2-ab*2),p=cg.attributes.position,v=new T.Vector3();
     for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const a=Math.atan2(v.x,v.z),yy=v.y,desce=sstep(hh/2-.3,hh/2-.9,yy);
-      const fim=lisoN?sstep(-hh/2+.22,-hh/2,yy):0,k=(1+wv*Math.sin(a*5+yy*3))*(1+on*1.2*Math.sin(yy*4.2)*desce)*(1-.16*fim);v.x*=k;v.z*=k;
-      if(lisoN){if(yy<-hh/2+.1)v.y+=.06*fim}else if(yy<-hh/2+.1)v.y+=(H.pontas?H.pontas*Math.abs(Math.sin(a*7)):.06*Math.sin(a*9));p.setXYZ(i,v.x,v.y,v.z)}cg.computeVertexNormals();
+      const fim=suave?sstep(-hh/2+.22,-hh/2,yy):0,k=(1+wv*Math.sin(a*5+yy*3))*(1+on*1.2*Math.sin(yy*4.2)*desce)*(1-.16*fim);v.x*=k;v.z*=k;
+      if(suave){if(yy<-hh/2+.1)v.y+=.06*fim}else if(yy<-hh/2+.1)v.y+=(H.pontas?H.pontas*Math.abs(Math.sin(a*7)):.06*Math.sin(a*9));p.setXYZ(i,v.x,v.y,v.z)}cg.computeVertexNormals();
     const cm=add(head,cg,new T.MeshStandardMaterial({color:col(c.cabeloCor),roughness:.9,flatShading:false,side:T.DoubleSide}),0,-R*(hh/2-.15),-R*.05);cm.userData.own=1;cm.scale.set(R,R,R)}
   // mechas espetadas
   if((tex==='espetado'||tex==='baguncado')&&!hat){const bag=tex==='baguncado',n=bag?80:60;
     for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,rad=Math.sqrt(1-y*y),t2=i*2.39996,x=Math.cos(t2)*rad,z=Math.sin(t2)*rad,a=Math.abs(Math.atan2(x,z));if(y<hl(x,a)+.15)continue;
       const d=new T.Vector3(x,y*1.08,z).normalize();d.add(bag?new T.Vector3(n3(i,1,2)*.5,.2,n3(2,i,1)*.5):new T.Vector3(0,.35,z>0?.25:0)).normalize();
-      const L=R*(bag?.34+.2*Math.abs(n3(i*.7,2,3)):.32),cn=add(head,CONE(R*.12,L,4),hair,x*R*1.08+d.x*L*.4,y*R*1.16+d.y*L*.4,z*R*1.08+d.z*L*.4);cn.quaternion.setFromUnitVectors(UP,d)}}
+      const L=R*(bag?.34+.2*Math.abs(n3(i*.7,2,3)):.32),cn=add(head,ICO(R*.11,1),hair,x*R*1.05+d.x*L*.22,y*R*1.12+d.y*L*.22,z*R*1.05+d.z*L*.22);cn.quaternion.setFromUnitVectors(UP,d);cn.scale.set(1,L*.8/(R*.22),1)}}
   // cachinhos por toda a cabeça
   if(curly&&!hat){const n=tex==='black'?120:90,big=tex==='black';
     for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,rad=Math.sqrt(1-y*y),t2=i*2.39996,x=Math.cos(t2)*rad,z=Math.sin(t2)*rad,a=Math.abs(Math.atan2(x,z));if(y<hl(x,a)+.03)continue;
