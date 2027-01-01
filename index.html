@@ -167,9 +167,7 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
         <label>Câmera<select id="c-cam"></select></label>
         <label class="full">Texto no cenário (faixa, placa, telão)<input id="c-texto" maxlength="24"></label>
         <label class="full">Objeto na frente<select id="c-obj"></select></label>
-        <label class="check full"><input type="checkbox" id="c-plateia"> Plateia no fundo</label>
-        <label>Camiseta da plateia<input type="color" id="c-platCor"></label>
-        <label>Estampa da plateia<input id="c-platEst" maxlength="6"></label>
+        <label class="check full"><input type="checkbox" id="c-plateia"> Sons de plateia (risadas, aplausos e vaias nas falas)</label>
       </div>
       <h2>Letreiro</h2>
       <div class="form">
@@ -506,7 +504,6 @@ function buildSet(c){
     planks(c2);
     const conf=new T.Group();G.add(conf);for(let i=0;i<70;i++){const p=add(conf,BOX(.06,.03,.005),M(FEST[i%6]),0,0,0,false);const sx=(rnd()-.5)*5,sz=-rnd()*4+.5,sp=.3+rnd()*.5,o=rnd()*8;anims.push(t=>{p.position.set(sx+Math.sin(t+o)*.2,4.4-((t*sp+o)%4.6),sz);p.rotation.set(t*3+o,t*2,o)})}
   }
-  if(c.plateia)buildCrowd(G,c);
   buildProp(G,c);
   setG=G;scene.add(G);
 }
@@ -860,7 +857,7 @@ const opts=(arr,v)=>arr.map(([k,n])=>`<option value="${esc(k)}"${k===v?' selecte
 [['f-tipo',TIPOS],['f-corpo',CORPOS],['f-cabelo',CABELOS],['f-barba',BARBAS],['f-bigode',BIGODES],['f-oculos',OCULOS],['f-nariz',NARIZES],['f-rosto',ROSTOS],['f-boca',BOCAS],['f-olhar',OLHARES],['f-olhoCor',CORES_OLHO],['f-chapeu',CHAPEUS],['f-roupa',ROUPAS],['f-voz',VOZES],['c-obj',OBJS],['c-cam',CAMS]].forEach(([id,a])=>$(id).innerHTML=opts(a));
 function renderCenaChips(){const h=S.cenas.map((c,i)=>`<button data-cena="${i}" aria-pressed="${i===S.cur}">${i+1}. ${esc(c.nome)}</button>`).join('');$('cenaChips').innerHTML=h;$('cenaChips2').innerHTML=h;$('delCena').disabled=S.cenas.length<2}
 function renderCena(){const c=cenaAt();
-  ['nome','cor1','cor2','cor3','texto','obj','platCor','platEst','cam','titulo','faixa'].forEach(k=>$('c-'+k).value=c[k]??'');$('c-plateia').checked=!!c.plateia;
+  ['nome','cor1','cor2','cor3','texto','obj','cam','titulo','faixa'].forEach(k=>$('c-'+k).value=c[k]??'');$('c-plateia').checked=!!c.plateia;
   $('cens').innerHTML=Object.entries(CEN).map(([k,v])=>`<button data-cen="${k}" aria-pressed="${c.cen===k}" style="background:linear-gradient(180deg,${v.c[0]} 55%,${v.c[1]} 55%)">${esc(v.nome)}</button>`).join('');
   renderQuem();$('o-legenda').checked=S.legenda;$('o-nomes').checked=S.nomes}
 function renderQuem(){const c=cenaAt();$('quem').innerHTML=S.chars.map(ch=>{const p=c.elenco[ch.id];return`<div class="quem" data-q="${ch.id}"><label class="check"><input type="checkbox" data-k="on"${p?' checked':''}> ${esc(ch.nome)}</label><span></span>
