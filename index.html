@@ -200,7 +200,7 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
           <label>Cor de destaque<input type="color" id="c-cor3"></label>
           <label>Câmera<select id="c-cam"></select></label>
           <label class="full">Objeto na frente<select id="c-obj"></select></label>
-          <label class="full">Visual do vídeo (vale para todas as cenas)<select id="visualSel"><option value="desenho">🎨 Desenho animado (com contorno)</option><option value="liso">3D liso (como era antes)</option></select></label>
+          <label class="full">Visual do vídeo (vale para todas as cenas)<select id="visualSel"><option value="liso">3D liso (padrão)</option><option value="desenho">🎨 Desenho animado (com contorno)</option></select></label>
           <label class="check full"><input type="checkbox" id="c-plateia"> Sons de plateia (risadas, aplausos e vaias nas falas)</label>
         </div>
       </section>
@@ -388,7 +388,7 @@ const fillL=new T.DirectionalLight(0xc8d4ff,.35);fillL.position.set(-4,3,4);scen
 
 const col=h=>new T.Color(h).convertSRGBToLinear();
 const MC=new Map();
-let VISUAL='desenho',TOONG=null;
+let VISUAL='liso',TOONG=null;
 function toonGrad(){if(!TOONG){TOONG=new T.DataTexture(new Uint8Array([120,195,255]),3,1,T.LuminanceFormat);TOONG.minFilter=TOONG.magFilter=T.NearestFilter;TOONG.generateMipmaps=false;TOONG.needsUpdate=true}return TOONG}
 function M(h,o){const k=VISUAL+h+(o?JSON.stringify(o):'');if(!MC.has(k)){const p=Object.assign({color:col(h),roughness:.92,metalness:0,flatShading:false},o||{});if(p.emissive)p.emissive=col(p.emissive);
   if(VISUAL==='desenho'){const q={color:p.color,gradientMap:toonGrad()};['emissive','emissiveIntensity','transparent','opacity','side'].forEach(x=>{if(x in p)q[x]=p[x]});MC.set(k,new T.MeshToonMaterial(q))}
@@ -1430,13 +1430,13 @@ $('nv-lista').addEventListener('click',e=>{const a=e.target.closest('[data-abrir
   nvApagarArm='';sb.from('fuzue_projetos').delete().eq('id',x.dataset.apagar).then(({error})=>{if(error){nvMsg('Não apagou: '+error.message,true);return}if(nvProj&&nvProj.id===x.dataset.apagar){nvProj=null;localStorage.removeItem('fuzue3d-proj');nvRender()}nvMsg('Projeto apagado da nuvem.');nvLista()})});
 nvIniciar();
 window.claude?.hot?.snapshot?.(()=>S);
-function setVisual(v){VISUAL=v==='liso'?'liso':'desenho';S.visual=VISUAL;$('visualSel').value=VISUAL;Object.keys(CH).forEach(dropCh);setSig='';document.body.dataset.visual=VISUAL;
+function setVisual(v){VISUAL=v==='desenho'?'desenho':'liso';S.visual2=VISUAL;delete S.visual;$('visualSel').value=VISUAL;Object.keys(CH).forEach(dropCh);setSig='';document.body.dataset.visual=VISUAL;
   const d=VISUAL==='desenho';hemiL.intensity=d?.5:.72;sun.intensity=d?.62:.95;fillL.intensity=d?.16:.35}
 $('visualSel').addEventListener('change',e=>{e.stopPropagation();setVisual(e.target.value);renderAll();save()});
 function start(d){let s=d&&d.cenas?d:null;if(!s){try{s=JSON.parse(localStorage.getItem('fuzue3d')||'null')}catch(e){}}
   if(s&&s.cenas&&s.cenas.length&&s.chars&&s.chars.length){S=Object.assign({legenda:true,nomes:true,cur:0},s);S.chars=S.chars.map(c=>mkChar(c));S.cenas=S.cenas.map(c=>mkCena(c));
     if(!S.semExemplo){S.cenas=S.cenas.filter(c=>c.nome!=='O comício'&&c.nome!=='Recebidos da Kelly');if(!S.cenas.length)S.cenas=[cenaVazia(1)];S.cur=Math.min(S.cur||0,S.cenas.length-1);S.semExemplo=true;save()}}else S=exemplo();
-  sel=S.chars[0].id;setVisual(S.visual);renderAll();requestAnimationFrame(frame);
+  sel=S.chars[0].id;setVisual(S.visual2);renderAll();requestAnimationFrame(frame);
   document.fonts?.ready.then(()=>{setSig=''})}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
