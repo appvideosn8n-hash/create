@@ -670,7 +670,8 @@ function crowdAnim(t,dt){
 /* ---------- personagens ---------- */
 /* ---------- cabelos por partes ---------- */
 // altura da franja na testa, conforme o tipo (x vai da esquerda à direita do rosto)
-function frontY(fr,x){switch(fr){case 'reta':return .45;case 'lateral':return .34+.42*sstep(-.6,.6,x);case 'desfiada':return .44+.13*Math.abs(Math.sin(x*16));case 'partida':return .44+.24*Math.exp(-x*x/.02);case 'longa':return .02+.68*sstep(-.75,.45,x);default:return .56}}
+// tudo termina logo acima da sobrancelha
+function frontY(fr,x){switch(fr){case 'reta':return .57;case 'lateral':return .55+.2*sstep(-.6,.6,x);case 'desfiada':return .57+.05*Math.abs(Math.sin(x*9));case 'partida':return .56+.2*Math.exp(-x*x/.02);case 'longa':return .1+.47*sstep(-1,-.62,x);default:return .6}}
 // mecha lisa e arredondada (rabo, maria-chiquinha, cabelo sobre o ombro): um tubo só, mais fino na ponta
 function tuboLiso(pts,r0,r1,R){const C=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0]*R,p[1]*R,p[2]*R))),ts=36,rs=16,g=new T.TubeGeometry(C,ts,1,rs,false),p=g.attributes.position,v=new T.Vector3(),cc=new T.Vector3();
   const rad=t=>R*lerp(r0,r1,t)*(t>.8?lerp(1,.45,(t-.8)/.2):1);
@@ -687,7 +688,7 @@ function buildHair(head,c,R,hair,hat,hm){
   if(tex==='black'){th=.55;bump=.1;bf=3}
   const curly=tex==='cacheado'||tex==='black';
   const franja=!!fr&&!curly;
-  const fyF=x=>frontY(fr,x)-(curly?.12:0)+(franja?.1:0);
+  const fyF=x=>frontY(fr,x)+(franja?.1:0);
   const ch=len==='chanel';
   const hl=(x,a)=>a<1.5?lerp(fyF(x),sd,sstep(ch?.6:.35,ch?1.05:1.45,a)):lerp(sd,bk,sstep(1.6,2.6,a));
   const q=H.quiff;
@@ -703,10 +704,10 @@ function buildHair(head,c,R,hair,hat,hm){
       if(H.onda)k*=1+H.onda*Math.sin(an*(H.fq||8))*sstep(.35,-.35,v.y);
       v.x*=k;v.z*=k;const cut=(H.cut??-.92)-(H.bico||0)*sstep(-.3,.9,v.z)+(H.pontas||0)*Math.abs(Math.sin(an*6));if(v.y<cut)v.y=cut}:null));
   // franja: uma peça só, lisa, de uma camada, com a ponta arredondada
-  if(franja){const yT=hat?.3:.8,TM=1.22,nu=48,nv=10,nr=9,pos=[],idx=[],tB=.15,tIn=.055;
-    const fundo=x=>fr==='desfiada'?.43+.05*Math.abs(Math.sin(x*7)):frontY(fr,x)-.02;
+  if(franja){const yT=hat?.3:.97,TM=1.22,nu=48,nv=14,nr=9,pos=[],idx=[],tB=.13,tIn=.07;
+    const fundo=x=>frontY(fr,x);
     for(let i=0;i<=nu;i++){const u=i/nu,t0=lerp(-TM,TM,u),x0=Math.sin(t0),end=Math.pow(Math.sin(Math.PI*u),.4),yb=fundo(x0),prof=[];
-      for(let j=0;j<=nv;j++){const v=j/nv,ti=tIn*v;prof.push([lerp(yT,yb,v),1+ti+lerp(th*.5,tB,Math.pow(v,.7))*end])}
+      for(let j=0;j<=nv;j++){const v=j/nv,ti=tIn*v;prof.push([lerp(yT,yb,v),1+ti+(lerp(th+.035,tB,v)+.05*Math.sin(Math.PI*v))*end])}
       const hr=tB*end/2,mid=1+tIn+hr;for(let k=1;k<nr;k++){const f=k/nr*Math.PI;prof.push([yb-hr*Math.sin(f),mid+hr*Math.cos(f)])}
       for(let j=nv;j>=0;j--){const v=j/nv;prof.push([lerp(yT,yb,v),1+tIn*v])}
       prof.forEach(([y,rr])=>{const cy=Math.max(-.999,Math.min(.999,y)),rxz=Math.sqrt(1-cy*cy);pos.push(Math.sin(t0)*rxz*rr,cy*rr,Math.cos(t0)*rxz*rr)})}
