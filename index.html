@@ -129,6 +129,7 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
 .nvbtn{margin-left:auto;align-self:center}.nv{background:var(--panel);color:var(--ink);border:2px solid var(--line);border-radius:18px;padding:16px 18px;width:min(520px,94vw);max-height:90vh}.nv::backdrop{background:#0008}.nv label{display:grid;gap:4px;margin:10px 0}.nv .row{margin:10px 0}.nvtop{display:flex;justify-content:space-between;align-items:center}.nvtop h2{margin:0;font-family:"Lilita One",sans-serif;font-weight:400;color:var(--sun)}.nvlista{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.nvlista li{display:flex;gap:6px}.nvlista li button:first-child{flex:1;text-align:left}
 .ellib{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.ellib button{font-size:14px;padding:8px 12px;min-height:40px;height:auto}
 .elcena{display:grid;gap:8px}.elitem{background:#ffffff0d;border-radius:12px;padding:8px 10px}.elitem.novo{outline:2px solid var(--sun)}.elh{display:flex;align-items:center;gap:6px}.elh b{flex:1}.elh button{font-size:13px;padding:6px 10px;min-height:34px;height:auto}.elitem .form{margin-top:6px}
+.hfiel{border:1px solid #ffffff2a;border-radius:10px;padding:6px 10px 8px;margin:8px 0}.hfiel legend{padding:0 6px;font-weight:700}.hfiel .check{align-items:flex-start;margin:6px 0}
 .hstat{margin:0;font-size:15px;line-height:1.45;color:var(--ink,#fff)}.hstat.bad,.dica.bad{color:#ffb3b3}.havisos{margin:0;padding:10px 12px 10px 28px;background:#ffffff0d;border-radius:12px;font-size:14px;line-height:1.5;color:var(--mut)}
 .gal{background:#ffffff0a;border-radius:14px;padding:10px 12px;margin:4px 0 14px}.gal summary{cursor:pointer;font-weight:800;color:var(--acc,#ffd23f);padding:4px 0}.gal summary small{font-weight:400;color:var(--mut)}.gal .row{margin:8px 0}
 [data-pg][aria-pressed=true]{background:var(--red);color:#fff}
@@ -201,6 +202,10 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
       <label>Sua história<textarea id="h-texto" rows="9" placeholder="Ex.: O Seu Juca estava na praia e encontrou a Dona Kelly. A Tânia Tanajura saiu correndo e achou o Grilo Gilmar…"></textarea></label>
       <div class="row"><button id="h-mic" hidden aria-pressed="false">🎤 Ditar a história</button></div>
       <label>Onde colocar as cenas<select id="h-modo"><option value="somar">Depois das cenas que já existem</option><option value="trocar">No lugar das cenas atuais (apaga as atuais)</option></select></label>
+      <fieldset class="hfiel"><legend>Como usar o seu texto</legend>
+        <label class="check"><input type="radio" name="h-fiel" value="igual" checked> <span><b>Igual ao que eu escrevi</b> — só as falas e acontecimentos que contei, sem inventar nada</span></label>
+        <label class="check"><input type="radio" name="h-fiel" value="criar"> <span><b>Pode criar em cima</b> — usa a minha ideia e completa com mais falas e piadas</span></label>
+      </fieldset>
       <label class="check"><input type="checkbox" id="h-novos" checked> Criar personagem novo se a história citar alguém que não existe</label>
       <div class="row"><button id="h-criar" class="big">✨ Criar as cenas</button></div>
       <p id="h-status" class="hstat" role="status" aria-live="polite"></p>
@@ -1257,7 +1262,7 @@ function hStatus(t,bad){const s=$('h-status');s.textContent=t;s.classList.toggle
 const keysOf=a=>a.map(([k])=>k);
 function descChar(c){if(c.tipo!=='pessoa')return`${c.nome} (bicho: ${c.tipo})`;
   const H=(HAIRS[c.cabelo]||{}).n||c.cabelo,B=c.barba!=='nenhuma'?', barba '+((BARBA[c.barba]||{}).n||c.barba):'';return`${c.nome} (pessoa, cabelo ${H}${B}, roupa ${c.roupa})`}
-function histPrompt(texto,criarNovos){
+function histPrompt(texto,criarNovos,fiel){
   const L=a=>a.map(([k,n])=>`${k} = ${n}`).join('; ');
   return`Você é roteirista de vídeos curtos de comédia em 3D, em pé (reels). Transforme a história contada abaixo em cenas para o app.
 PERSONAGENS QUE JÁ EXISTEM (use exatamente estes nomes): ${S.chars.map(descChar).join(' | ')}
@@ -1271,12 +1276,12 @@ PLATEIA ("plat"): ${L(PLAT)}
 TIPOS de personagem novo: ${L(TIPOS)}
 Regras:
 - Divida em 1 a 6 cenas; troque de cena quando mudar o lugar ou o momento. No máximo 5 personagens por cena, 14 falas por cena.
-- Cada fala tem até 110 caracteres, em português do Brasil falado, engraçado e natural. Mantenha o que a pessoa contou e as falas que ela ditou; complete o que faltar.
+${fiel?`- MODO FIEL (o mais importante): siga a história EXATAMENTE como a pessoa contou. NÃO invente falas, acontecimentos, piadas nem personagens que ela não citou. Use as falas com as mesmas palavras dela (pode só corrigir a escrita e dividir falas longas). Quando ela contar algo sem dizer a fala (ex.: "ele xingou"), escreva uma fala curta que diga só isso. Não acrescente cenas ou falas extras no começo nem no fim. Cada fala até 110 caracteres.`:`- Cada fala tem até 110 caracteres, em português do Brasil falado, engraçado e natural. Mantenha o que a pessoa contou e as falas que ela ditou; complete o que faltar e pode acrescentar falas e piadas que combinem.`}
 - Quem entra ou sai andando: use acao "andar" com "dest" entre -2.2 e 2.2 (posição no palco). Quem está em cena tem "x" entre -2.2 e 2.2, sem dois muito próximos.
 - Escolha emoção e movimento que combinem com cada fala. Use "plat" diferente de "calma" só quando a cena tiver plateia.
 - "titulo" é o letreiro curto do episódio (até 28 letras); "faixa" pode ficar vazio.
 - Se a pessoa disser "eu falei", descubra pelo contexto qual personagem é e diga isso em "avisos".
-- Em "avisos", liste em frases curtas o que você supôs ou mudou (nomes trocados, falas inventadas). Lista vazia se nada.
+- Em "avisos", liste em frases curtas o que você supôs ou mudou (nomes trocados${fiel?'':', falas inventadas'}). Lista vazia se nada.
 Responda só com JSON neste formato:
 {"titulo":"","cenas":[{"nome":"","cen":"","obj":"nenhum","plateia":false,"itens":["chave"],"faixa":"","elenco":[{"quem":"Nome","x":0}],"falas":[{"quem":"Nome","acao":"falar","emo":"neutro","plat":"calma","texto":"","dest":0}]}],"novos":[{"nome":"","tipo":"pessoa","cabelo":"curto","genero":"homem ou mulher"}],"avisos":[""]}
 HISTÓRIA CONTADA:
@@ -1312,7 +1317,7 @@ $('h-criar').onclick=async()=>{if(histBusy||playing)return;const texto=$('h-text
   const modo=$('h-modo').value;if(modo==='trocar'&&Date.now()-trocarArm>4000){trocarArm=Date.now();hStatus('Isso apaga as cenas que você já tem. Toque em "Criar as cenas" de novo para confirmar.',true);return}
   if(!pronto&&!sampleNS){hStatus('Aqui o app não escreve o roteiro sozinho. Peça o roteiro ao Claude e cole aqui o texto que começa com {.',true);return}
   histBusy=true;$('h-criar').disabled=true;$('h-avisos').hidden=true;hStatus('Escrevendo o roteiro… isso leva alguns segundos.');
-  try{const J=pronto||await sampleNS.json(histPrompt(texto,$('h-novos').checked),{modelTier:'default'});
+  try{const J=pronto||await sampleNS.json(histPrompt(texto,$('h-novos').checked,(document.querySelector('input[name="h-fiel"]:checked')||{}).value!=='criar'),{modelTier:'default'});
     const r=montarHistoria(J,modo);save();renderAll();
     hStatus(`Pronto! ${r.n} cena${r.n>1?'s':''} com ${r.falas} falas. Elas já estão na aba Cenas; toque em "Assistir tudo" para ver.`+(r.criados.length?` Personagens novos: ${r.criados.join(', ')} (ajuste o visual na aba Personagens).`:''));
     const ul=$('h-avisos');ul.replaceChildren(...r.avisos.map(a=>{const li=document.createElement('li');li.textContent=a;return li}));ul.hidden=!r.avisos.length}
@@ -1396,7 +1401,7 @@ $('delOk').onclick=()=>{if(!delSel||!delSel.size||delSel.size>=S.chars.length)re
   if(!byId(sel))sel=S.chars[0].id;delSel=null;renderAll();save()};
 let delC=0;$('delChar').onclick=()=>{if(playing||S.chars.length<2)return;if(Date.now()-delC>3000){delC=Date.now();$('delChar').textContent='Toque de novo para remover';setTimeout(()=>$('delChar').textContent='Remover',3000);return}
   S.chars=S.chars.filter(c=>c.id!==sel);S.cenas.forEach(s=>{delete s.elenco[sel];s.falas=s.falas.filter(l=>l.c!==sel)});dropCh(sel);delete RT[sel];sel=S.chars[0].id;$('delChar').textContent='Remover';renderAll();save()};
-$('ouvir').onclick=async()=>{const c=byId(sel);if(!c||playing)return;speakingId=c.id;curText='Oi, eu sou '+c.nome+'!';const p=cenaAt().elenco[c.id];if(p){const r=rtGet(c.id,p);r.talk=true;await say(curText,c);r.talk=false}else await say(curText,c);speakingId=null;curText=''};
+$('ouvir').onclick=async()=>{const c=byId(sel);if(!c||playing)return;speakingId=c.id;curText='Oi, eu sou '+c.nome+'!';const p=cenaAt().elenco[c.id];if(p){const r=rtGet(c.id,p);await say(curText,c,()=>{r.talk=true});r.talk=false}else await say(curText,c);speakingId=null;curText=''};
 
 $('lines').addEventListener('input',e=>{const k=e.target.dataset.k,ln=e.target.closest('.ln');if(!k||!ln)return;const l=cenaAt().falas[+ln.dataset.i];l[k]=k==='dest'?+e.target.value:e.target.value;if(k==='acao')ln.querySelector('.dest').hidden=l.acao!=='andar';save()});
 $('lines').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||playing)return;const f=cenaAt().falas,i=+b.closest('.ln').dataset.i;
@@ -1442,11 +1447,14 @@ const vnote=()=>{$('vnote').textContent=tts?'Vozes: vozes do Claude em portuguê
 vnote();
 try{window.claude?.use?.('tts')?.then(x=>{tts=x;vnote()}).catch(()=>{})}catch(e){}
 try{window.claude?.use?.('downloads')?.then(x=>{dl=x}).catch(()=>{})}catch(e){}
-async function say(text,c){
-  const min=sleep(Math.min(9000,700+text.length*55/(c.ritmo||1)));let ok=false;
+async function say(text,c,aoComecar){
+  let comecou=false,min=null;const vai=()=>{if(comecou)return;comecou=true;min=sleep(Math.min(9000,400+text.length*55/(c.ritmo||1)));try{aoComecar&&aoComecar()}catch(e){}};
+  const seguro=setTimeout(vai,7000);let ok=false,off=null;
   const vz=VOZ[c.voz]||VOZ.rounded,rate=Math.max(.5,Math.min(2,(c.ritmo||1)*(vz.r||1)));
-  if(tts){try{await tts.speak(text,{voice:vz.b,rate,language:'pt-BR'});ok=true}catch(e){if(stopFlag)return}}
-  if(!ok&&'speechSynthesis' in window){try{await new Promise(res=>{const u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';u.pitch=Math.max(.1,Math.min(2,vz.p*(c.tipo!=='pessoa'?1.25:1)*(1+tomProprio(c))));u.rate=rate;const v=vozSistema(c,vz);if(v)u.voice=v;u.onend=u.onerror=res;speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(res,2000+text.length*130)})}catch(e){}}
+  if(tts){try{off=tts.onState(({state})=>{if(state==='speaking')vai()})}catch(e){}
+    try{await tts.speak(text,{voice:vz.b,rate,language:'pt-BR'});ok=true}catch(e){if(stopFlag){off&&off();clearTimeout(seguro);return}}off&&off()}
+  if(!ok&&'speechSynthesis' in window){try{await new Promise(res=>{const u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';u.pitch=Math.max(.1,Math.min(2,vz.p*(c.tipo!=='pessoa'?1.25:1)*(1+tomProprio(c))));u.rate=rate;const v=vozSistema(c,vz);if(v)u.voice=v;u.onstart=vai;u.onend=u.onerror=res;speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(res,2000+text.length*130)})}catch(e){}}
+  clearTimeout(seguro);vai();
   while(!stopFlag&&await Promise.race([min.then(()=>1),sleep(100).then(()=>0)])===0);}
 // cada personagem tem um tom só dele (um pouquinho diferente, mesmo com o mesmo modelo de voz)
 function tomProprio(c){let h=0;for(const ch of String(c.id))h=(h*31+ch.charCodeAt(0))|0;return((Math.abs(h)%17)-8)/100}
@@ -1472,7 +1480,7 @@ async function play(list,reset=true){
       if(l.acao==='andar'){r.act='';await walkTo(r,+l.dest||0);if(stopFlag)break}
       r.act=['falar','andar','parado'].includes(l.acao)?'':l.acao;r.at=0;if(l.acao==='cair')r.fell=true;if(l.acao==='parado')r.act='parado';
       platMode=cena.plateia?(l.plat||'calma'):'calma';platT=0;if(cena.plateia&&l.plat&&l.plat!=='calma'){sfx(l.plat);const w=POPS[l.plat];for(let k=0;k<3;k++)pops.push({txt:w[k%w.length],x:120+Math.random()*480,y:520+Math.random()*260,t0:performance.now()/1000+k*.35})}
-      if(l.texto.trim()){speakingId=c.id;curText=l.texto.trim();r.talk=true;await say(curText,c);r.talk=false;speakingId=null;curText=''}else await sleep(1700);
+      if(l.texto.trim()){const tx=l.texto.trim();await say(tx,c,()=>{speakingId=c.id;curText=tx;r.talk=true});r.talk=false;speakingId=null;curText=''}else await sleep(1700);
       if(l.acao!=='cair'&&l.acao!=='voar')r.act='';if(l.acao==='voar'){await sleep(400);r.act=''}
       await sleep(350);platMode='calma'}
     await sleep(500)}
@@ -1654,7 +1662,7 @@ $('cbCorpo').addEventListener('click',e=>{const t=e.target;
 $('cbPadrao').onclick=()=>{const P=CB_PASSOS[cbP];if(S.combina&&S.combina[cbR]&&P.c){P.c.forEach(([k])=>delete S.combina[cbR][k]);if(!Object.keys(S.combina[cbR]).length)delete S.combina[cbR]}save();renderCb()};
 $('cbFechar').onclick=()=>$('cb').close();
 $('cb').addEventListener('close',()=>{const c=byId(sel);if(c)renderForm()});
-if(location.hostname==='localhost')window.__fz={get ROSTO(){return ROSTO},mkChar,fotoGerar,SKINS,FOTO,buildPessoa,T,HAIRS};
+if(location.hostname==='localhost')window.__fz={get ROSTO(){return ROSTO},mkChar,fotoGerar,SKINS,FOTO,buildPessoa,T,HAIRS,say,histPrompt};
 function setVisual(v){VISUAL=v==='desenho'?'desenho':'liso';S.visual2=VISUAL;delete S.visual;$('visualSel').value=VISUAL;Object.keys(CH).forEach(dropCh);setSig='';document.body.dataset.visual=VISUAL;
   const d=VISUAL==='desenho';hemiL.intensity=d?.5:.72;sun.intensity=d?.62:.95;fillL.intensity=d?.16:.35}
 $('visualSel').addEventListener('change',e=>{e.stopPropagation();setVisual(e.target.value);renderAll();save()});
