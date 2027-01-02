@@ -685,7 +685,8 @@ function crowdAnim(t,dt){
 /* ---------- cabelos por partes ---------- */
 // altura da franja na testa, conforme o tipo (x vai da esquerda à direita do rosto)
 // tudo termina logo acima da sobrancelha
-function frontY(fr,x){switch(fr){case 'reta':return .57;case 'lateral':return .55+.2*sstep(-.6,.6,x);case 'desfiada':return .57+.03*Math.cos(x*4);case 'partida':return .58+.13*Math.exp(-x*x/.1);case 'longa':return .1+.47*sstep(-1,-.62,x);default:return .6}}
+// linha do cabelo na testa: sempre deixa um pedacinho de testa livre acima da sobrancelha
+function frontY(fr,x){switch(fr){case 'reta':return .64;case 'lateral':return .63+.17*sstep(-.6,.6,x);case 'desfiada':return .64+.03*Math.cos(x*4);case 'partida':return .65+.12*Math.exp(-x*x/.1);case 'longa':return .1+.54*sstep(-1,-.62,x);default:return .67}}
 // mecha lisa e arredondada (rabo, maria-chiquinha, cabelo sobre o ombro): um tubo só, mais fino na ponta
 function tuboLiso(pts,r0,r1,R){const C=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0]*R,p[1]*R,p[2]*R))),ts=36,rs=16,g=new T.TubeGeometry(C,ts,1,rs,false),p=g.attributes.position,v=new T.Vector3(),cc=new T.Vector3();
   const rad=t=>R*lerp(r0,r1,t)*(t>.8?lerp(1,.45,(t-.8)/.2):1);
@@ -840,8 +841,9 @@ function buildPessoa(c){
     if(fem)[.1,.34,.6,.9].forEach((a,i)=>{const L=R*(.17-i*.02),cg=new T.Group();cg.position.set(sd*lr*Math.cos(a),ly,lr*Math.sin(a)*.7);cg.rotation.z=-sd*(1.15-i*.22);cg.rotation.x=.25;lg.add(cg);add(cg,new T.ConeGeometry(R*.022,L,4),M('#120a0a'),0,L/2,0,false)});
     lg.userData.sd=sd;lg.userData.b=fem?-.42:0;lg.rotation.x=lg.userData.b;lids.push(lg);return eg});
   // sobrancelhas em arco
-  const browM=(c.cabelo==='careca'&&c.barba==='nenhuma')?M(shadeHex(c.pele,.5)):hair;
-  const brows=[-1,1].map(sd=>{const b=new T.Group();b.position.set(sd*R*.38,R*.52,R*.93);head.add(b);const m=fem?add(b,new T.TorusGeometry(R*.22,R*.026,4,10,Math.PI*.5),browM,0,-R*.17,0,false):add(b,new T.TorusGeometry(R*.26,R*.05,4,8,Math.PI*.42),browM,0,-R*.24,0,false);m.rotation.z=fem?Math.PI*.25:Math.PI*.29;m.scale.z=fem?1.1:1.4;return{b,sd}});
+  // sobrancelha um tom mais escuro que o cabelo, para não se misturar com a franja
+  const browM=(c.cabelo==='careca'&&c.barba==='nenhuma')?M(shadeHex(c.pele,.5)):M(shadeHex(c.cabeloCor||'#3b2416',.62));
+  const brows=[-1,1].map(sd=>{const b=new T.Group();b.position.set(sd*R*.38,R*.52,R*.93);head.add(b);const m=fem?add(b,new T.TorusGeometry(R*.22,R*.034,5,12,Math.PI*.5),browM,0,-R*.17,0,false):add(b,new T.TorusGeometry(R*.26,R*.05,4,8,Math.PI*.42),browM,0,-R*.24,0,false);m.rotation.z=fem?Math.PI*.25:Math.PI*.29;m.scale.z=fem?1.1:1.4;return{b,sd}});
   // boca com lábios, dentes e curva de sorriso
   const mouth=new T.Group();mouth.position.set(0,-R*.47*MY,R*.93);mouth.scale.setScalar(R);head.add(mouth);
   const BS=BOCA[c.boca]||BOCA.natural,g0=mouthGeos(.12,0,BS.w||1,BS.ut,BS.bt);
