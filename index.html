@@ -302,7 +302,8 @@ input[type=range]{padding:0;accent-color:var(--red);min-height:32px}
         <label class="check full pp g-acessorios"><input type="checkbox" id="f-mic"> Segura o microfone o tempo todo</label>
         <label class="g-voz">Voz<select id="f-voz"></select></label>
         <label class="g-voz">Ritmo da fala<input type="range" id="f-ritmo" min="0.7" max="1.5" step="0.05"></label>
-        <div class="row full g-voz"><button id="ouvir">Ouvir a voz</button></div>
+        <div class="row full g-voz"><button id="ouvir">Ouvir a voz</button><button id="vozTodos" class="ghost">🎙️ Dar uma voz diferente para cada personagem</button></div>
+        <p class="dica full g-voz" id="vozMsg" role="status" aria-live="polite"></p>
       </div>
 
     </div>
@@ -339,7 +340,15 @@ const TIPOS=[['pessoa','Pessoa'],['tanajura','Tanajura'],['grilo','Grilo'],['ara
 const ACTS=[['falar','Fala gesticulando'],['cantar','Canta no microfone'],['acenar','Acena'],['apontar','Aponta'],['palmas','Bate palmas'],['comemorar','Comemora'],['dancar','Dança'],['rebolar','Rebola'],['pular','Pula'],['girar','Dá um giro'],['voar','Voa'],['bravo','Mãos na cintura'],['ombros','Dá de ombros'],['pensar','Fica pensando'],['rir','Morre de rir'],['chorar','Chora'],['cair','Cai sentado'],['andar','Anda até…'],['parado','Fica parado']];
 const EMOS=[['neutro','Neutro'],['feliz','Feliz'],['triste','Triste'],['bravo','Bravo'],['surpreso','Surpreso']];
 const PLAT=[['calma','Plateia quieta'],['aplaude','Plateia aplaude'],['comemora','Plateia comemora'],['ri','Plateia ri'],['vaia','Plateia vaia']];
-const VOZES=[['buttery','Grave e macia'],['rounded','Calorosa'],['airy','Leve'],['glassy','Aguda']];
+const VOZ={buttery:{n:'Grave e macia',b:'buttery',p:.75,g:'h'},rounded:{n:'Calorosa',b:'rounded',p:.95,g:'h'},airy:{n:'Leve',b:'airy',p:1.2,g:'m'},glassy:{n:'Aguda',b:'glassy',p:1.45,g:'m'},
+  locutor:{n:'Locutor (forte e firme)',b:'buttery',p:.85,r:.95,g:'h'},vovo:{n:'Vovô (grave e devagar)',b:'buttery',p:.6,r:.82,g:'h'},malandro:{n:'Malandro (arrastada)',b:'rounded',p:.82,r:.88,g:'h'},
+  animado:{n:'Animado (rápido)',b:'rounded',p:1.05,r:1.18,g:'h'},menino:{n:'Menino (aguda e rápida)',b:'airy',p:1.55,r:1.12,g:'h'},
+  fofoqueira:{n:'Fofoqueira (rápida)',b:'airy',p:1.3,r:1.25,g:'m'},chique:{n:'Chique (calma)',b:'glassy',p:1.25,r:.9,g:'m'},vovoa:{n:'Vovó (devagar)',b:'rounded',p:1.1,r:.82,g:'m'},
+  brava:{n:'Brava (firme)',b:'rounded',p:1.0,r:1.05,g:'m'},menina:{n:'Menina (bem aguda)',b:'glassy',p:1.8,r:1.1,g:'m'}};
+const VOZES=Object.entries(VOZ).map(([k,v])=>[k,v.n+(v.g==='h'?' — masculina':' — feminina')]);
+const VOZ_H=Object.keys(VOZ).filter(k=>VOZ[k].g==='h'),VOZ_M=Object.keys(VOZ).filter(k=>VOZ[k].g==='m');
+// a voz menos usada entre os personagens, para ninguém ficar com a mesma
+function vozLivre(fem,evita){const L=fem?VOZ_M:VOZ_H,uso=k=>S.chars.filter(c=>c.voz===k).length+(evita||[]).filter(x=>x===k).length;return L.slice().sort((a,b)=>uso(a)-uso(b))[0]}
 const HAIRS={
   careca:{n:'Careca'},curto:{n:'Curto liso',len:'curto'},arrepiado:{n:'Curto arrepiado',len:'curto',tex:'espetado'},repartido:{n:'Repartido de lado',len:'curto',quiff:.3},topete:{n:'Topete',len:'curto',quiff:0},
   tigela:{n:'Tigelinha (franja reta)',len:'curto',fr:'reta',th:.1},franjalado:{n:'Curto com franja de lado',len:'curto',fr:'lateral'},desfiado:{n:'Desfiado',len:'curto',fr:'desfiada',bump:.015},baguncado:{n:'Bagunçado',len:'curto',tex:'baguncado',fr:'desfiada'},ondulado:{n:'Curto ondulado',len:'curto',tex:'ondulado'},
@@ -425,7 +434,7 @@ const CEN={
 // cenários antigos que saíram: cenas salvas passam para o mais parecido
 const CEN_ANTIGO={comicio:'rua',forro:'festa',estudio:'escritorio',boteco:'churrasco',sala:'casa'};
 const PTOP={nenhum:0,churrasqueira:.93,mesa:.86,pedestal:0,pulpito:1.12};
-const PITCH={buttery:.75,rounded:.95,airy:1.2,glassy:1.45};
+const PITCH=Object.fromEntries(Object.entries(VOZ).map(([k,v])=>[k,v.p]));
 
 /* ---------- 3D: base ---------- */
 rd.setPixelRatio(1);rd.setSize(VW,VH,false);rd.outputEncoding=T.sRGBEncoding;
@@ -1174,7 +1183,7 @@ function geraUm(g,r,usados){const fem=g==='m',pool=(fem?NOMES_M:NOMES_H).filter(
     chapeu:escolhe(r,'chapeu',v=>v!=='coroa'&&v!=='cartola','nenhum',.75),oculos:escolhe(r,'oculos',null,'nenhum',.75),
     brinco:fem?escolhe(r,'brinco',null,'nenhum',.2):escolhe(r,'brinco',null,'nenhum',.95),
     roupa:sorte(fem?['vestido','regata','camiseta','camisa','moletom']:['terno','camisa','camiseta','regata','moletom']),roupaCor:sorte(GCOR_ROUPA),calcaCor:sorte(GCOR_CALCA),chapeuCor:sorte(GCOR_ROUPA),
-    voz:sorte(fem?['airy','glassy','rounded']:['buttery','rounded','airy']),ritmo:+(0.9+Math.random()*.25).toFixed(2),corpo:sorte(['normal','normal','magro','gordinho']),
+    voz:(v=>(usados.vozes.push(v),v))(vozLivre(fem,usados.vozes||(usados.vozes=[]))),ritmo:+(0.9+Math.random()*.25).toFixed(2),corpo:sorte(['normal','normal','magro','gordinho']),
     alt:+((fem?.9:.95)+Math.random()*.13).toFixed(2)};
   if(fem)c.cabeca=1.38;if(c.cabelo==='careca'&&!fem)c.cabeloCor=sorte(GCOR_CAB);return mkChar(Object.assign({},P0,c))}
 function renderGera(){document.querySelectorAll('[data-gq]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.gq===geraQ));document.querySelectorAll('[data-gn]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.gn===geraN));
@@ -1283,7 +1292,7 @@ function montarHistoria(J,modo){
   const criados=[];
   (Array.isArray(J.novos)?J.novos:[]).slice(0,4).forEach((o,i)=>{if(S.chars.length>=CHAR_MAX||!o||!o.nome||achar(o.nome))return;
     const tipo=pick(o.tipo,TIPOS,'pessoa'),mulher=/mulher|fem/i.test(o.genero||'');
-    const c=mkChar({nome:String(o.nome).slice(0,20),tipo,pele:SKINS[(S.chars.length*2+1)%6],cabelo:HAIRS[o.cabelo]?o.cabelo:(mulher?'longo':'curto'),roupa:mulher?'vestido':'camiseta',roupaCor:['#9b59d0','#2fb6c4','#e2484f','#f39a2f'][i%4],voz:mulher?'airy':'rounded'});
+    const c=mkChar({nome:String(o.nome).slice(0,20),tipo,pele:SKINS[(S.chars.length*2+1)%6],cabelo:HAIRS[o.cabelo]?o.cabelo:(mulher?'longo':'curto'),roupa:mulher?'vestido':'camiseta',roupaCor:['#9b59d0','#2fb6c4','#e2484f','#f39a2f'][i%4],voz:vozLivre(mulher),ritmo:+(.92+((S.chars.length*3)%5)*.05).toFixed(2)});
     S.chars.push(c);criados.push(c.nome)});
   const novas=J.cenas.slice(0,6).map((k,ci)=>{const cen=CEN[k.cen]?k.cen:'praia';const v=CEN[cen];
     const c=mkCena({nome:String(k.nome||'Cena '+(ci+1)).slice(0,30),cen,cor1:v.c[0],cor2:v.c[1],cor3:v.c[2],texto:v.texto,obj:pick(k.obj,OBJS,'nenhum'),plateia:!!k.plateia,itens:elDaHistoria(k.itens,cen),
@@ -1373,7 +1382,11 @@ $('cform').addEventListener('input',e=>{const c=byId(sel);if(!c||!e.target.id.st
   if(k==='tipo'){const bug=c.tipo!=='pessoa';if(bug&&c.ritmo<1.1)c.ritmo=1.2;renderForm()}
   if(['rosto','cabelo','barba'].includes(k))renderFiltros(c);if(k==='nome'||k==='roupaCor')renderCharChips();save()});
 $('o-todas').addEventListener('change',e=>{e.stopPropagation();S.todasOpcoes=e.target.checked;const c=byId(sel);if(c)renderFiltros(c);save()});
-$('addChar').onclick=()=>{const n=S.chars.length;const c=mkChar({nome:'Personagem '+(n+1),pele:SKINS[(n*2+1)%6],roupaCor:['#9b59d0','#2fb6c4','#e2484f','#f39a2f'][n%4],cabelo:['curto','longo','cacheado','topete'][n%4],voz:VOZES[n%4][0]});S.chars.push(c);sel=c.id;renderAll();save()};
+$('vozTodos').onclick=()=>{let h=0,m=0,b=0;const BUG=['airy','glassy','menino','menina','fofoqueira','animado'];
+  S.chars.forEach(c=>{if(c.editModelo)return;if(c.tipo!=='pessoa'){c.voz=BUG[b++%BUG.length];return}
+    const temBarba=(c.barba&&c.barba!=='nenhuma')||(c.bigode&&c.bigode!=='nenhum'),fem=c.traco==='fem'||(!temBarba&&(VOZ[c.voz]||{}).g==='m'),L=fem?VOZ_M:VOZ_H,i=fem?m++:h++;c.voz=L[i%L.length];c.ritmo=+(.9+((i*3)%5)*.05).toFixed(2)});
+  save();renderForm();$('vozMsg').textContent='Pronto: cada personagem ganhou uma voz e um ritmo diferentes ('+VOZ_H.length+' vozes masculinas e '+VOZ_M.length+' femininas). Toque em "Ouvir a voz" para testar.'};
+$('addChar').onclick=()=>{const n=S.chars.length;const c=mkChar({nome:'Personagem '+(n+1),pele:SKINS[(n*2+1)%6],roupaCor:['#9b59d0','#2fb6c4','#e2484f','#f39a2f'][n%4],cabelo:['curto','longo','cacheado','topete'][n%4],voz:vozLivre(n%4===1)});S.chars.push(c);sel=c.id;renderAll();save()};
 $('dupChar').onclick=()=>{const o=byId(sel);if(!o)return;const c=Object.assign({},o,{id:nid('c'),nome:o.nome+' 2'});S.chars.push(c);sel=c.id;renderCharChips();renderForm();renderQuem();save()};
 $('delVarios').onclick=()=>{if(playing)return;delSel=new Set();delT=0;renderCharChips()};
 $('delCancel').onclick=()=>{delSel=null;renderCharChips()};
@@ -1431,9 +1444,17 @@ try{window.claude?.use?.('tts')?.then(x=>{tts=x;vnote()}).catch(()=>{})}catch(e)
 try{window.claude?.use?.('downloads')?.then(x=>{dl=x}).catch(()=>{})}catch(e){}
 async function say(text,c){
   const min=sleep(Math.min(9000,700+text.length*55/(c.ritmo||1)));let ok=false;
-  if(tts){try{await tts.speak(text,{voice:c.voz,rate:c.ritmo||1,language:'pt-BR'});ok=true}catch(e){if(stopFlag)return}}
-  if(!ok&&'speechSynthesis' in window){try{await new Promise(res=>{const u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';u.pitch=Math.min(2,(PITCH[c.voz]||1)*(c.tipo!=='pessoa'?1.25:1));u.rate=c.ritmo||1;const v=speechSynthesis.getVoices().find(v=>/^pt/i.test(v.lang));if(v)u.voice=v;u.onend=u.onerror=res;speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(res,2000+text.length*130)})}catch(e){}}
+  const vz=VOZ[c.voz]||VOZ.rounded,rate=Math.max(.5,Math.min(2,(c.ritmo||1)*(vz.r||1)));
+  if(tts){try{await tts.speak(text,{voice:vz.b,rate,language:'pt-BR'});ok=true}catch(e){if(stopFlag)return}}
+  if(!ok&&'speechSynthesis' in window){try{await new Promise(res=>{const u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';u.pitch=Math.max(.1,Math.min(2,vz.p*(c.tipo!=='pessoa'?1.25:1)*(1+tomProprio(c))));u.rate=rate;const v=vozSistema(c,vz);if(v)u.voice=v;u.onend=u.onerror=res;speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(res,2000+text.length*130)})}catch(e){}}
   while(!stopFlag&&await Promise.race([min.then(()=>1),sleep(100).then(()=>0)])===0);}
+// cada personagem tem um tom só dele (um pouquinho diferente, mesmo com o mesmo modelo de voz)
+function tomProprio(c){let h=0;for(const ch of String(c.id))h=(h*31+ch.charCodeAt(0))|0;return((Math.abs(h)%17)-8)/100}
+// vozes do navegador em português: separa as femininas e as masculinas pelo nome e espalha entre os personagens
+const VOZ_FEM=/maria|francisca|thalita|luciana|joana|fernanda|helia|raquel|leila|leticia|let[ií]cia|yara|giovanna|manuela|brenda|elza|google/i,VOZ_MASC=/daniel|antonio|ant[oô]nio|felipe|duarte|ricardo|fabio|f[aá]bio|julio|j[uú]lio|nicolau|donato|humberto|valerio|val[eé]rio/i;
+function vozSistema(c,vz){const V=speechSynthesis.getVoices().filter(v=>/^pt/i.test(v.lang));if(!V.length)return null;
+  const fem=vz.g==='m',P=V.filter(v=>fem?VOZ_FEM.test(v.name)&&!VOZ_MASC.test(v.name):VOZ_MASC.test(v.name)),pool=P.length?P:V;
+  const mesmos=S.chars.filter(x=>(VOZ[x.voz]||VOZ.rounded).g===vz.g),i=Math.max(0,mesmos.indexOf(c));return pool.sort((a,b)=>a.name.localeCompare(b.name))[i%pool.length]}
 function hush(){try{tts?.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
 
 /* ---------- reprodução ---------- */
